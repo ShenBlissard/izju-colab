@@ -2,8 +2,8 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f4f6f7">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#e7edf3">
   <meta name="description" content="iZJU-China CoLab，让每一次实验都有迹可循。面向 iGEM 团队的轻量科研协作与 Lab Book 平台。">
   <title>iZJU-China CoLab · 让每一次实验都有迹可循</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23182d2b'/%3E%3Cpath d='M19 18v28M45 18v28M19 24h26M19 40h26' stroke='%237dd3c7' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -45,6 +46,7 @@
 
   <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <canvas id="login-canvas" aria-hidden="true"></canvas>
+    <canvas id="login-3d" aria-hidden="true"></canvas>
     <div class="login-aurora aurora-a"></div><div class="login-aurora aurora-b"></div><div class="login-noise"></div>
     <div class="login-shell">
       <section class="login-story">
@@ -57,7 +59,7 @@
             <g class="bat-object" transform="translate(75 22) scale(1.5)"><use href="#i-xbat" fill="url(#bat-glass)" stroke="url(#bat-edge)" stroke-width="1.2" filter="url(#bat-shadow)"/><use href="#i-xbat" fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".35" transform="translate(1 -1)"/></g>
             <g class="scene-data"><text x="75" y="68">LOW O₂</text><text x="448" y="265">GAL8 / MHC</text><path d="M111 75h48M430 245h55"/><circle cx="165" cy="75" r="2"/><circle cx="424" cy="245" r="2"/></g>
           </svg>
-          <div class="scene-readout"><span>X-BAT / LIVE SPECIMEN</span><strong>06.24<small>ppm O₂</small></strong><i></i><small>移动指针，观察项目模型</small></div>
+          <div class="scene-readout"><span>X-BAT / LIVE SPECIMEN</span><strong id="oxygen-readout">06.24<small>ppm O₂</small></strong><i></i><small id="scene-interaction-hint">拖动旋转 · 点击唤醒蝙蝠群</small></div>
         </div>
         <div class="login-proof"><span>12 项半程项目任务</span><i></i><span>5 个赛季阶段</span><i></i><span>2 条真实 AI 工作流</span></div>
       </section>
@@ -120,7 +122,7 @@
           <div class="focus-topline"><span class="eyebrow"><span class="live-dot"></span>CURRENT RESEARCH FOCUS</span><span class="focus-sequence">X-BAT / WORKSTREAM 04</span></div>
           <div class="focus-layout">
             <div class="focus-copy"><span class="focus-label">当前科学目标</span><h1>验证工程菌的低氧入胞效率</h1><p>比较不同 MOI 条件下的胞内定植差异，为 Gal8 异噬激活实验确定可靠的工程菌工作浓度。</p><div class="focus-meta"><span><svg><use href="#i-target"></use></svg>机制验证</span><span><svg><use href="#i-users"></use></svg>湿实验 × 干实验</span><span><svg><use href="#i-clock"></use></svg>本周关键路径</span></div></div>
-            <div class="focus-visual" aria-hidden="true"><div class="focus-radar"></div><svg viewBox="0 0 240 165"><path class="focus-flight-line" d="M16 125Q107 5 226 63"/><g class="focus-bat"><use href="#i-xbat"/></g><circle class="focus-map-point p1" cx="38" cy="102" r="3"/><circle class="focus-map-point p2" cx="175" cy="42" r="3"/><text x="120" y="153" text-anchor="middle">X-BAT · LOW O₂ FLIGHT PATH</text></svg></div>
+            <div class="focus-visual" role="button" tabindex="0" aria-label="触发 X-BAT 蝙蝠信号"><div class="focus-radar"></div><svg viewBox="0 0 240 165"><path class="focus-flight-line" d="M16 125Q107 5 226 63"/><g class="focus-bat"><use href="#i-xbat"/></g><circle class="focus-map-point p1" cx="38" cy="102" r="3"/><circle class="focus-map-point p2" cx="175" cy="42" r="3"/><text x="120" y="153" text-anchor="middle">点击蝙蝠 · 触发 X-BAT 信号</text></svg><span class="focus-interaction-dot"></span></div>
           </div>
           <div class="mechanism-strip">
             <div class="mechanism-title"><span>X-BAT / MECHANISM</span><small>从工程菌到免疫激活</small></div>
@@ -206,7 +208,7 @@
         <div class="protocol-context hidden" id="checkin-protocol"></div>
         <div class="capture-grid">
           <div class="capture-card"><div class="capture-title"><span><svg><use href="#i-camera"></use></svg></span><div><strong>结果图片</strong><small>电泳图、显微图或硬件照片</small></div></div><label class="upload-zone" id="upload-zone" for="result-image"><input id="result-image" type="file" accept="image/png,image/jpeg,image/webp"><span id="upload-placeholder"><svg><use href="#i-plus"></use></svg><b>选择一张实验结果图</b><small>JPG / PNG / WebP，最大 5 MB</small></span><img id="image-preview" class="hidden" alt="实验结果预览"></label><button class="text-button remove-image hidden" id="remove-image">移除图片</button></div>
-          <div class="capture-card voice-card"><div class="capture-title"><span class="rose"><svg><use href="#i-mic"></use></svg></span><div><strong>语音或大白话</strong><small>说结果、异常和样本位置就够了</small></div></div><div class="voice-actions"><button class="button button-voice" id="voice-button"><svg><use href="#i-mic"></use></svg><span>开始语音输入</span></button><button class="text-button" id="demo-voice">演示：填入超时记录</button></div><div class="waveform hidden" id="voice-waveform" aria-label="正在聆听"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span id="waveform-label">正在聆听，请自然描述…</span></div></div>
+          <div class="capture-card voice-card"><div class="capture-title"><span class="rose"><svg><use href="#i-mic"></use></svg></span><div><strong>语音或大白话</strong><small>长按语音，松手结束录音，自动转文字</small></div></div><div class="voice-actions"><button class="button button-voice" id="voice-button"><svg><use href="#i-mic"></use></svg><span>长按语音输入</span></button><button class="text-button" id="demo-voice">演示：填入超时记录</button></div><div class="waveform hidden" id="voice-waveform" aria-label="正在聆听"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span id="waveform-label">正在聆听，请自然描述…</span></div></div>
         </div>
         <label class="field"><span>随手记录 <b>*</b></span><textarea id="checkin-raw" rows="3" placeholder="例如：1、2 号样本条带清晰；3 号重复了一次。仪器中途报错，多花了 2.5 小时，样本放在 -80°C 冰箱 A2 盒。"></textarea></label>
         <div class="hours-control"><div><span><svg><use href="#i-clock"></use></svg>实际工时</span><small>预设 <b id="checkin-preset">4</b> h，超时时直接拖动，无需另填申请</small></div><div class="slider-wrap"><input id="checkin-hours" type="range" min="0.5" max="12" step="0.5" value="4"><output id="checkin-hours-value">4.0 <small>h</small></output></div></div>
@@ -218,7 +220,7 @@
   </div>
 
   <div class="modal-backdrop celebration-backdrop hidden" id="modal-celebration" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
-    <div class="celebration-modal"><div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="celebration-eyebrow">LAB BOOK SAVED · 收工夸夸盲盒</span><h2 id="celebration-title">今天也认真推进了科学。</h2><p class="celebration-subtitle">记录已入库，现在把剩下的时间还给自己。</p><div class="meme-frame" id="meme-frame"><img id="meme-image" src="./meme1.jpg" alt="收工鼓励表情包" data-index="0" onerror="handleMemeError(this)"></div><p class="meme-caption" id="meme-caption"></p><div class="meme-actions"><button class="button button-ghost" id="next-meme">下一张</button><button class="button button-ghost" id="random-meme"><svg><use href="#i-refresh"></use></svg>再抽一次</button></div><button class="button button-dark celebration-close" data-close="modal-celebration">收下这波古丽，光速回宿舍 <span>🏃‍♂️</span></button></div>
+    <div class="celebration-modal"><div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="celebration-eyebrow">LAB BOOK SAVED · 收工夸夸盲盒</span><h2 id="celebration-title">今天也认真推进了科学。</h2><p class="celebration-subtitle">记录已入库，现在把剩下的时间还给自己。</p><div class="meme-frame" id="meme-frame"><img id="meme-image" src="./meme1.jpg" alt="收工鼓励表情包" data-index="0" onerror="handleMemeError(this)"></div><p class="meme-caption" id="meme-caption"></p><div class="meme-actions"><button class="button button-ghost" id="random-meme"><svg><use href="#i-refresh"></use></svg>再抽一次</button></div><button class="button button-dark celebration-close" data-close="modal-celebration">收下这波鼓励，光速下班</button></div>
   </div>
 
   <div class="modal-backdrop hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">

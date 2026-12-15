@@ -99,7 +99,7 @@ const seedTasks = [
     presetHours: 3, actualHours: 3, difficulty: 1.2, maxParticipants: 2, participants: [], owner: "覃同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T11:20:00+08:00", updatedAt: "2027-07-14T11:20:00+08:00"
   },
   {
-    id: "XBT-0713-10", title: "X-BAT 项目机制图信息层级与视觉草图", tag: "HP · 商业 / 美工 / 剪辑", milestone: "m4", status: "progress",
+    id: "XBT-0713-10", title: "X-BAT 项目机制图信息层级与视觉草图", tag: "HP · 商业 / 美工 / 剪辑", milestone: "m4", status: "open",
     objective: "把厌氧靶向、Gal8 异噬激活与安全开关组织成清晰的可视化叙事，服务 Wiki 与答辩展示。",
     protocol: "整理机制节点与因果关系，完成两版信息层级草图，邀请湿组检查科学表述。",
     presetHours: 3.5, actualHours: 3.5, difficulty: 1.1, maxParticipants: 2, participants: ["余同学"], owner: "余同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-13T13:00:00+08:00", updatedAt: "2027-07-13T13:00:00+08:00"
@@ -163,6 +163,7 @@ let cloudReady = false;
 let cloudChannel = null;
 let recognition = null;
 let recognizing = false;
+let voiceHolding = false;
 let taskGenerating = false;
 let labGenerating = false;
 let lastFocusedElement = null;
@@ -171,6 +172,13 @@ let loginAnimationFrame = null;
 let loginResizeHandler = null;
 let loginPointerHandler = null;
 let loginParticles = [];
+let threeGeneration = 0;
+let threeState = null;
+let workspaceEntered = false;
+let focusProgress = 0.08;
+let focusLastFrame = 0;
+let focusBurstAt = 0;
+let cardObserver = null;
 let atlasLevel = 0;
 let atlasZoom = 1;
 let atlasPan = { x: 0, y: 0 };
@@ -183,6 +191,7 @@ let atlasSuppressClick = false;
 let atlasWheelAccumulator = 0;
 let atlasWheelTimer = null;
 let atlasLevelChangedAt = 0;
+let atlasViewAnimation = null;
 const initialStatuses = Object.fromEntries(seedTasks.map((task) => [task.id, task.status]));
 function loadLocalState() {
   try {
@@ -366,8 +375,7 @@ function cardActionHTML(task) {
       : `<button class="card-action" data-action="detail" data-id="${escapeHTML(task.id)}">查看进展${icon("arrow")}</button>`;
   }
   if (task.status === "done") return `<button class="card-action" data-action="detail" data-id="${escapeHTML(task.id)}">查看 Lab Book${icon("arrow")}</button>`;
-  if (joined && task.status === "progress") return `<button class="card-action primary" data-action="checkin" data-id="${escapeHTML(task.id)}">${task.rejectedComment ? "补充并重新定稿" : "完工打卡"}${icon("arrow")}</button><button class="card-detail-button" data-action="cancel" data-id="${escapeHTML(task.id)}" title="退出任务">退出</button>`;
-  if (joined) return `<button class="card-action" data-action="cancel" data-id="${escapeHTML(task.id)}">取消报名</button>`;
+  if (joined) return `<button class="card-action primary" data-action="checkin" data-id="${escapeHTML(task.id)}">${task.rejectedComment ? "补充并重新定稿" : "完工打卡"}${icon("arrow")}</button><button class="card-detail-button" data-action="cancel" data-id="${escapeHTML(task.id)}" title="退出任务">退出</button>`;
   if (excluded) return `<button class="card-action" disabled>${task.assignedTo ? `已指定 ${escapeHTML(task.assignedTo)}` : "暂不可参与"}</button>`;
   if (full) return `<button class="card-action" disabled>名额已满</button>`;
   return `<button class="card-action primary" data-action="claim" data-id="${escapeHTML(task.id)}">${icon("plus")}一键报名</button>`;
@@ -399,6 +407,7 @@ function renderBoard() {
   renderTagFilters();
   renderStats();
   renderMyWork();
+  observeTaskCards();
   setTimeout(() => {
     lastCompletedId = null;
     stampAnimationId = null;
@@ -417,14 +426,21 @@ function renderStats() {
   $("#stat-done").textContent = state.tasks.filter((task) => task.status === "done" && task.labBook).length;
   const progress = milestoneProgress("m4");
   $("#hero-progress-value").innerHTML = `${progress}<span>%</span>`;
-  $("#hero-progress-ring").style.strokeDashoffset = String(408.41 * (1 - progress / 100));
+  const ring = $("#hero-progress-ring");
+  if (!workspaceEntered) {
+    ring.style.transition = "none";
+    ring.style.strokeDashoffset = "408.41";
+  } else {
+    ring.style.transition = "stroke-dashoffset 1.35s cubic-bezier(.22,1,.36,1)";
+    ring.style.strokeDashoffset = String(408.41 * (1 - progress / 100));
+  }
 }
 function renderMyWork() {
   const panel = $("#my-work-panel");
   if (!panel) return;
   panel.classList.toggle("hidden", currentRole !== "member");
   if (currentRole !== "member") return;
-  const tasks = state.tasks.filter((task) => task.status === "progress" && task.participants.includes(profiles.member.name)).sort((a, b) => Number(Boolean(b.rejectedComment)) - Number(Boolean(a.rejectedComment)));
+  const tasks = state.tasks.filter((task) => task.status !== "done" && task.participants.includes(profiles.member.name)).sort((a, b) => Number(Boolean(b.rejectedComment)) - Number(Boolean(a.rejectedComment)));
   $("#my-work-count").textContent = `${tasks.length} 项${tasks.some((task) => task.rejectedComment) ? " · 含待补充" : ""}`;
   $("#my-work-list").innerHTML = tasks.length ? tasks.map((task) => `<article class="my-work-card ${task.rejectedComment ? "rejected" : ""}"><div><h4>${escapeHTML(task.title)}</h4><p>${task.rejectedComment ? "待补充 · " : ""}${task.actualHours}h / 预设 ${task.presetHours}h · ${escapeHTML(getMilestone(task.milestone).short)}</p></div><button class="card-action primary" data-action="checkin" data-id="${escapeHTML(task.id)}">${task.rejectedComment ? "补充记录" : "继续打卡"}${icon("arrow")}</button></article>`).join("") : `<div class="my-work-empty">目前没有已认领但未完成的任务，可以从下方看板主动认领。</div>`;
 }
@@ -470,14 +486,13 @@ async function toggleClaim(id, forceCancel = false) {
   const task = findTask(id);
   if (!task) return;
   const name = profiles.member.name;
+  const previousStamp = `${task.status}:${task.rejectedComment}`;
   const joined = task.participants.includes(name);
   if (joined || forceCancel) {
     task.participants = task.participants.filter((member) => member !== name);
-    if (!task.participants.length && task.status !== "done") {
-      task.status = "open";
-      task.rejectedComment = "";
-    }
-    await saveTask(task, "已退出任务，报名人数已更新", true);
+    if (task.status !== "done") task.status = task.rejectedComment && task.participants.length ? "progress" : task.participants.length >= task.maxParticipants ? "progress" : "open";
+    if (!task.participants.length) task.rejectedComment = "";
+    await saveTask(task, "已退出任务，报名人数已更新", previousStamp !== `${task.status}:${task.rejectedComment}`);
     return;
   }
   if (task.excludedMembers.includes(name) || (task.assignedTo && task.assignedTo !== name)) {
@@ -489,8 +504,9 @@ async function toggleClaim(id, forceCancel = false) {
     return;
   }
   task.participants.push(name);
-  task.status = "progress";
-  await saveTask(task, "报名成功，这项任务已加入你的进行中", true);
+  task.status = task.participants.length >= task.maxParticipants || task.rejectedComment ? "progress" : "open";
+  const message = task.status === "progress" ? "报名成功，任务人员已就绪" : "报名成功，已加入我的待完成，任务仍可继续招募";
+  await saveTask(task, message, previousStamp !== `${task.status}:${task.rejectedComment}`);
 }
 function openTaskDetail(id) {
   const task = findTask(id);
@@ -560,6 +576,7 @@ function createStreamWriter(onUpdate) {
       onUpdate("");
     },
     get value() { return output; },
+    get pendingValue() { return output + queue; },
     get generation() { return generation; }
   };
 }
@@ -570,60 +587,65 @@ function getAIConfig() {
     return { ...DEFAULT_AI };
   }
 }
+function extractAIToken(payload) {
+  if (!payload || payload === "[DONE]") return "";
+  try {
+    const data = JSON.parse(payload);
+    return data.choices?.[0]?.delta?.content || data.choices?.[0]?.message?.content || "";
+  } catch {
+    return "";
+  }
+}
+function parseAITextResponse(raw) {
+  try {
+    const data = JSON.parse(raw);
+    return data.choices?.[0]?.message?.content || data.choices?.[0]?.delta?.content || "";
+  } catch {}
+  return raw.split("\n").map((line) => extractAIToken(line.trim().startsWith("data:") ? line.trim().slice(5).trim() : "")).join("");
+}
 async function requestAI(messages, writer) {
   const config = getAIConfig();
   if (!config.key || !config.url || !config.model) throw new Error("AI configuration is incomplete");
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45000);
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  const canStream = typeof ReadableStream !== "undefined" && typeof TextDecoder !== "undefined";
   try {
     const response = await fetch(config.url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.key}` },
-      body: JSON.stringify({ model: config.model, messages, temperature: 0.35, max_tokens: 1800, stream: true }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.key}`, Accept: "text/event-stream, application/json" },
+      body: JSON.stringify({ model: config.model, messages, temperature: 0.35, max_tokens: 1800, stream: canStream }),
       signal: controller.signal
     });
     if (!response.ok) throw new Error(`AI request failed: ${response.status}`);
-    if (!response.body) {
-      const data = await response.json();
-      const text = data.choices?.[0]?.message?.content;
-      if (!text) throw new Error("Empty AI response");
-      writer.push(text);
-      return;
-    }
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = "";
-    let received = false;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const lines = buffer.split("\n");
-      buffer = lines.pop() || "";
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed.startsWith("data:")) continue;
-        const payload = trimmed.slice(5).trim();
-        if (!payload || payload === "[DONE]") continue;
-        try {
-          const data = JSON.parse(payload);
-          const token = data.choices?.[0]?.delta?.content || data.choices?.[0]?.message?.content || "";
-          if (token) {
-            received = true;
-            writer.push(token);
-          }
-        } catch {}
+    if (canStream && response.body && typeof response.body.getReader === "function") {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+        for (const line of lines) {
+          const trimmed = line.trim();
+          if (!trimmed.startsWith("data:")) continue;
+          const token = extractAIToken(trimmed.slice(5).trim());
+          if (token) writer.push(token);
+        }
       }
+      buffer += decoder.decode();
+      for (const line of buffer.split("\n")) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith("data:")) {
+          const token = extractAIToken(trimmed.slice(5).trim());
+          if (token) writer.push(token);
+        }
+      }
+    } else {
+      writer.push(parseAITextResponse(await response.text()));
     }
-    buffer += decoder.decode();
-    if (buffer.includes("data:") && !buffer.includes("[DONE]")) {
-      try {
-        const data = JSON.parse(buffer.slice(buffer.indexOf("data:") + 5).trim());
-        const token = data.choices?.[0]?.delta?.content || "";
-        if (token) { received = true; writer.push(token); }
-      } catch {}
-    }
-    if (!received) throw new Error("AI returned no content");
+    if (!writer.pendingValue.trim()) throw new Error("AI returned no content");
   } finally {
     clearTimeout(timeout);
   }
@@ -634,6 +656,10 @@ async function runAIWithFallback(messages, writer, fallbackText) {
     const text = await writer.finish();
     return { text, mode: "cloud" };
   } catch {
+    if (writer.pendingValue.trim().length >= 20) {
+      const text = await writer.finish();
+      return { text, mode: "cloud", partial: true };
+    }
     writer.reset();
     writer.push(fallbackText());
     const text = await writer.finish();
@@ -824,9 +850,11 @@ async function simulateVoice() {
   showToast("演示记录已填入，工时同步调整为 6.5h");
 }
 function stopRecognition() {
-  if (recognition && recognizing) recognition.stop();
+  if (recognition) {
+    try { recognition.stop(); } catch {}
+  }
   recognizing = false;
-  $("#voice-button").querySelector("span").textContent = "开始语音输入";
+  $("#voice-button").querySelector("span").textContent = "长按语音输入";
   hideWaveform();
 }
 function startRecognition() {
@@ -848,8 +876,12 @@ function startRecognition() {
     const initialText = $("#checkin-raw").value.trim();
     recognition.onstart = () => {
       recognizing = true;
-      $("#voice-button").querySelector("span").textContent = "停止并完成转写";
-      showWaveform("正在聆听，再次点击按钮结束");
+      if (!voiceHolding) {
+        stopRecognition();
+        return;
+      }
+      $("#voice-button").querySelector("span").textContent = "松开结束录音";
+      showWaveform("正在聆听，松手后自动转写");
     };
     recognition.onresult = (event) => {
       let finalText = "";
@@ -867,7 +899,7 @@ function startRecognition() {
     };
     recognition.onend = () => {
       recognizing = false;
-      $("#voice-button").querySelector("span").textContent = "开始语音输入";
+      $("#voice-button").querySelector("span").textContent = "长按语音输入";
       hideWaveform();
     };
     recognition.start();
@@ -1182,6 +1214,7 @@ function applyAtlasTransform() {
   updateAtlasMinimapViewport();
 }
 function fitAtlasMap() {
+  if (atlasViewAnimation) cancelAnimationFrame(atlasViewAnimation);
   const wrap = $("#atlas-map-wrap");
   if (!wrap) return;
   const fullWidth = wrap.clientWidth || 900;
@@ -1270,25 +1303,75 @@ function renderAtlasMap(fit = false) {
   else applyAtlasTransform();
   renderAtlasMinimap();
 }
-function setAtlasLevel(level) {
+function animateAtlasView(targetPan, targetZoom, immediate = false) {
+  if (atlasViewAnimation) cancelAnimationFrame(atlasViewAnimation);
+  if (immediate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    atlasPan = targetPan;
+    atlasZoom = targetZoom;
+    applyAtlasTransform();
+    return;
+  }
+  const startPan = { ...atlasPan };
+  const startZoom = atlasZoom;
+  const start = performance.now();
+  function frame(now) {
+    const progress = clamp((now - start) / 320, 0, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    atlasPan = { x: startPan.x + (targetPan.x - startPan.x) * eased, y: startPan.y + (targetPan.y - startPan.y) * eased };
+    atlasZoom = startZoom + (targetZoom - startZoom) * eased;
+    applyAtlasTransform();
+    if (progress < 1) atlasViewAnimation = requestAnimationFrame(frame);
+  }
+  atlasViewAnimation = requestAnimationFrame(frame);
+}
+function atlasDefaultAnchor() {
+  const wrap = $("#atlas-map-wrap");
+  return { x: wrap.clientWidth * 0.42, y: wrap.clientHeight * 0.5, milestone: currentMilestone === "all" ? "m4" : currentMilestone };
+}
+function setAtlasLevel(level, anchor = null, immediate = false) {
+  const previousLevel = atlasLevel;
+  const previousZoom = atlasZoom;
+  let anchorOffset = { x: 0, y: 0 };
+  let nearestMilestoneId = anchor?.milestone || currentMilestone;
+  if (anchor && (!nearestMilestoneId || nearestMilestoneId === "all")) {
+    const worldPoint = { x: (anchor.x - atlasPan.x) / atlasZoom, y: (anchor.y - atlasPan.y) / atlasZoom };
+    const candidates = atlasWorld.nodes.filter((node) => node.type === "milestone");
+    const nearest = candidates.sort((a, b) => {
+      const da = Math.hypot(worldPoint.x - (a.x + a.w / 2), worldPoint.y - (a.y + a.h / 2));
+      const db = Math.hypot(worldPoint.x - (b.x + b.w / 2), worldPoint.y - (b.y + b.h / 2));
+      return da - db;
+    })[0];
+    if (nearest) {
+      nearestMilestoneId = nearest.id;
+      anchorOffset = { x: worldPoint.x - (nearest.x + nearest.w / 2), y: worldPoint.y - (nearest.y + nearest.h / 2) };
+    }
+  }
   atlasLevel = Math.round(clamp(level, 0, 2));
   atlasLevelChangedAt = performance.now();
   if (atlasLevel === 0) currentMilestone = "all";
   atlasSelectedTaskId = null;
-  renderAtlasMap(true);
-}
-function atlasZoomIn() {
-  if (atlasLevel < 2) setAtlasLevel(atlasLevel + 1);
-  else {
-    atlasZoom = clamp(atlasZoom + 0.15, 0.32, 2.2);
-    applyAtlasTransform();
+  if (!anchor) {
+    renderAtlasMap(true);
+    return;
   }
+  renderAtlasMap(false);
+  const focusId = nearestMilestoneId && nearestMilestoneId !== "all" ? nearestMilestoneId : "m4";
+  const focusNode = atlasWorld.nodes.find((node) => node.type === "milestone" && node.id === focusId) || atlasWorld.nodes.find((node) => node.type === "root");
+  if (!focusNode) return;
+  const targetZoom = clamp(previousZoom * (atlasLevel > previousLevel ? 1.2 : 0.84), 0.42, 1.5);
+  const targetPan = {
+    x: anchor.x - (focusNode.x + focusNode.w / 2 + anchorOffset.x) * targetZoom,
+    y: anchor.y - (focusNode.y + focusNode.h / 2 + anchorOffset.y) * targetZoom
+  };
+  animateAtlasView(targetPan, targetZoom, immediate);
 }
-function atlasZoomOut() {
-  if (atlasZoom > 1.05) {
-    atlasZoom = clamp(atlasZoom - 0.15, 0.32, 2.2);
-    applyAtlasTransform();
-  } else if (atlasLevel > 0) setAtlasLevel(atlasLevel - 1);
+function atlasZoomIn(anchor = null) {
+  if (atlasLevel < 2) setAtlasLevel(atlasLevel + 1, anchor || atlasDefaultAnchor());
+  else animateAtlasView(atlasPan, clamp(atlasZoom + 0.15, 0.32, 2.2));
+}
+function atlasZoomOut(anchor = null) {
+  if (atlasZoom > 1.05) animateAtlasView(atlasPan, clamp(atlasZoom - 0.15, 0.32, 2.2));
+  else if (atlasLevel > 0) setAtlasLevel(atlasLevel - 1, anchor || atlasDefaultAnchor());
   else fitAtlasMap();
 }
 function selectAtlasNode(type, id) {
@@ -1332,8 +1415,8 @@ function selectAtlasNode(type, id) {
 function bindAtlasInteractions() {
   const svg = $("#atlas-map");
   if (!svg) return;
-  $("#atlas-zoom-in").addEventListener("click", atlasZoomIn);
-  $("#atlas-zoom-out").addEventListener("click", atlasZoomOut);
+  $("#atlas-zoom-in").addEventListener("click", () => atlasZoomIn());
+  $("#atlas-zoom-out").addEventListener("click", () => atlasZoomOut());
   $("#atlas-zoom-reset").addEventListener("click", fitAtlasMap);
   svg.addEventListener("click", (event) => {
     const node = event.target.closest("[data-atlas-type]");
@@ -1352,8 +1435,15 @@ function bindAtlasInteractions() {
     clearTimeout(atlasWheelTimer);
     atlasWheelTimer = setTimeout(() => { atlasWheelAccumulator = 0; }, 180);
     if (Math.abs(atlasWheelAccumulator) < 105) return;
-    if (atlasWheelAccumulator < 0) atlasZoomIn();
-    else atlasZoomOut();
+    const rect = svg.getBoundingClientRect();
+    const target = event.target.closest("[data-atlas-type]");
+    let milestone = currentMilestone;
+    if (target?.dataset.atlasType === "milestone") milestone = target.dataset.atlasId;
+    else if (target?.dataset.atlasType === "goal") milestone = target.dataset.atlasId.split("-g")[0];
+    else if (target?.dataset.atlasType === "task") milestone = findTask(target.dataset.atlasId)?.milestone || milestone;
+    const anchor = { x: event.clientX - rect.left, y: event.clientY - rect.top, milestone };
+    if (atlasWheelAccumulator < 0) atlasZoomIn(anchor);
+    else atlasZoomOut(anchor);
     atlasWheelAccumulator = 0;
   }, { passive: false });
   const beginPinch = () => {
@@ -1370,6 +1460,7 @@ function bindAtlasInteractions() {
     atlasSuppressClick = true;
   };
   svg.addEventListener("pointerdown", (event) => {
+    if (atlasViewAnimation) cancelAnimationFrame(atlasViewAnimation);
     atlasPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     svg.setPointerCapture(event.pointerId);
     svg.classList.add("dragging");
@@ -1385,12 +1476,14 @@ function bindAtlasInteractions() {
       const ratio = distance / atlasPinch.distance;
       const canChangeLevel = performance.now() - atlasLevelChangedAt > 280;
       if (canChangeLevel && ratio > 1.32 && atlasLevel < 2) {
-        setAtlasLevel(atlasLevel + 1);
+        const rect = svg.getBoundingClientRect();
+        setAtlasLevel(atlasLevel + 1, { x: center.x - rect.left, y: center.y - rect.top, milestone: currentMilestone === "all" ? "m4" : currentMilestone }, true);
         beginPinch();
         return;
       }
       if (canChangeLevel && ratio < 0.74 && atlasLevel > 0) {
-        setAtlasLevel(atlasLevel - 1);
+        const rect = svg.getBoundingClientRect();
+        setAtlasLevel(atlasLevel - 1, { x: center.x - rect.left, y: center.y - rect.top, milestone: currentMilestone === "all" ? "m4" : currentMilestone }, true);
         beginPinch();
         return;
       }
@@ -1750,7 +1843,29 @@ function bindEvents() {
     if (!$("#new-task-objective").value) $("#new-task-objective").value = getMilestone($("#new-task-milestone").value).desc;
   });
   $("#publish-task").addEventListener("click", publishTask);
-  $("#voice-button").addEventListener("click", startRecognition);
+  $("#voice-button").addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    voiceHolding = true;
+    startRecognition();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!voiceHolding) return;
+    voiceHolding = false;
+    stopRecognition();
+  });
+  $("#voice-button").addEventListener("keydown", (event) => {
+    if ((event.key === " " || event.key === "Enter") && !event.repeat) {
+      event.preventDefault();
+      voiceHolding = true;
+      startRecognition();
+    }
+  });
+  $("#voice-button").addEventListener("keyup", (event) => {
+    if (event.key === " " || event.key === "Enter") {
+      voiceHolding = false;
+      stopRecognition();
+    }
+  });
   $("#demo-voice").addEventListener("click", simulateVoice);
   $("#checkin-hours").addEventListener("input", (event) => updateHoursLabel(event.target.value));
   $("#generate-labbook").addEventListener("click", generateLabBook);
@@ -1797,7 +1912,6 @@ function bindEvents() {
   });
   $("#export-markdown").addEventListener("click", exportMarkdown);
   $("#export-csv").addEventListener("click", exportCSV);
-  $("#next-meme").addEventListener("click", () => { memeIndex = (memeIndex + 1) % memes.length; renderMeme(); });
   $("#random-meme").addEventListener("click", () => {
     let next = memeIndex;
     while (next === memeIndex) next = Math.floor(Math.random() * memes.length);
@@ -1850,12 +1964,209 @@ function updateLoginSelection() {
   $("#enter-workspace span").textContent = `以${profiles[selectedLoginRole].name}身份进入`;
 }
 function stopLoginCanvas() {
+  stopLogin3D();
   if (loginAnimationFrame) cancelAnimationFrame(loginAnimationFrame);
   if (loginResizeHandler) window.removeEventListener("resize", loginResizeHandler);
   if (loginPointerHandler) window.removeEventListener("pointermove", loginPointerHandler);
   loginAnimationFrame = null;
   loginResizeHandler = null;
   loginPointerHandler = null;
+}
+function stopLogin3D() {
+  threeGeneration += 1;
+  $("#login-screen")?.classList.remove("three-ready");
+  if (!threeState) return;
+  cancelAnimationFrame(threeState.frame);
+  threeState.abort.abort();
+  threeState.renderer.dispose();
+  threeState.environment.dispose();
+  threeState.geometry.dispose();
+  threeState.bodyGeometry.dispose();
+  threeState.glassMaterial.dispose();
+  threeState.wireMaterial.dispose();
+  threeState.bodyMaterial.dispose();
+  threeState = null;
+}
+function triggerFlockBurst() {
+  if (threeState) threeState.burstStart = threeState.elapsed;
+  const art = $("#login-art");
+  art?.classList.remove("flock-fallback");
+  requestAnimationFrame(() => art?.classList.add("flock-fallback"));
+  const readout = $("#oxygen-readout");
+  const hint = $("#scene-interaction-hint");
+  if (readout) readout.innerHTML = `02.18<small>ppm O₂</small>`;
+  if (hint) hint.textContent = "低氧信号触发 · X-BAT 群飞响应";
+  clearTimeout(triggerFlockBurst.timer);
+  triggerFlockBurst.timer = setTimeout(() => {
+    if (readout) readout.innerHTML = `06.24<small>ppm O₂</small>`;
+    if (hint) hint.textContent = "拖动旋转 · 点击唤醒蝙蝠群";
+    art?.classList.remove("flock-fallback");
+  }, 2400);
+}
+async function initLogin3D() {
+  const canvas = $("#login-3d");
+  if (!canvas || threeState) return;
+  const generation = ++threeGeneration;
+  try {
+    const THREE = await import("three");
+    const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+    if (generation !== threeGeneration || $("#login-screen").classList.contains("hidden")) return;
+    const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 80);
+    camera.position.set(0, 0, 9);
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = environment;
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.6);
+    keyLight.position.set(4, 6, 7);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x9bb9d4, 1.8);
+    rimLight.position.set(-5, 1, -3);
+    scene.add(rimLight);
+    const fillLight = new THREE.PointLight(0xc4b9dc, 18, 20);
+    fillLight.position.set(0, -3, 4);
+    scene.add(fillLight);
+    const shape = new THREE.Shape();
+    shape.moveTo(150, 62);
+    shape.bezierCurveTo(120, 20, 72, 20, 24, 42);
+    shape.bezierCurveTo(51, 61, 51, 87, 20, 116);
+    shape.bezierCurveTo(63, 107, 89, 119, 106, 149);
+    shape.bezierCurveTo(119, 122, 132, 109, 150, 105);
+    shape.bezierCurveTo(168, 109, 181, 122, 194, 149);
+    shape.bezierCurveTo(211, 119, 237, 107, 280, 116);
+    shape.bezierCurveTo(249, 87, 249, 61, 276, 42);
+    shape.bezierCurveTo(228, 20, 180, 20, 150, 62);
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 20, steps: 1, bevelEnabled: true, bevelSegments: 4, bevelSize: 2.8, bevelThickness: 3.4, curveSegments: 18 });
+    geometry.center();
+    geometry.scale(0.012, 0.012, 0.012);
+    const glassMaterial = new THREE.MeshPhysicalMaterial({ color: 0xaec4d7, metalness: 0.08, roughness: 0.1, transmission: 0.84, thickness: 1.35, ior: 1.46, transparent: true, opacity: 0.9, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.35, side: THREE.DoubleSide });
+    const wireMaterial = new THREE.MeshBasicMaterial({ color: 0x5c7c99, wireframe: true, transparent: true, opacity: 0.2 });
+    const count = 30;
+    const bodyGeometry = new THREE.SphereGeometry(1, 24, 18);
+    bodyGeometry.scale(0.22, 0.62, 0.24);
+    const bodyMaterial = new THREE.MeshPhysicalMaterial({ color: 0x7795ae, metalness: 0.18, roughness: 0.2, transmission: 0.28, thickness: 0.6, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.3 });
+    const glass = new THREE.InstancedMesh(geometry, glassMaterial, count);
+    const wire = new THREE.InstancedMesh(geometry, wireMaterial, count);
+    const body = new THREE.InstancedMesh(bodyGeometry, bodyMaterial, count);
+    glass.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    wire.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    body.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const flock = new THREE.Group();
+    flock.add(glass, body, wire);
+    scene.add(flock);
+    const ringMaterial = new THREE.MeshBasicMaterial({ color: 0x7a94ac, transparent: true, opacity: 0.16 });
+    const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.006, 6, 180), ringMaterial);
+    ringA.rotation.set(1.1, 0.15, -0.2);
+    scene.add(ringA);
+    const ringB = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.004, 6, 180), ringMaterial);
+    ringB.rotation.set(0.35, 1.0, 0.4);
+    scene.add(ringB);
+    const particlePositions = new Float32Array(150 * 3);
+    for (let index = 0; index < 150; index += 1) {
+      particlePositions[index * 3] = (Math.random() - 0.5) * 8;
+      particlePositions[index * 3 + 1] = (Math.random() - 0.5) * 5;
+      particlePositions[index * 3 + 2] = (Math.random() - 0.5) * 4;
+    }
+    const particleGeometry = new THREE.BufferGeometry();
+    particleGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
+    const particles = new THREE.Points(particleGeometry, new THREE.PointsMaterial({ color: 0x6b87a1, size: 0.018, transparent: true, opacity: 0.38 }));
+    scene.add(particles);
+    const bats = Array.from({ length: count }, (_, index) => {
+      const angle = index * 2.39996;
+      const radius = index === 0 ? 0 : 1.1 + Math.random() * 1.5;
+      const base = index === 0 ? new THREE.Vector3(0, 0, 0.7) : new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius * 0.62, (Math.random() - 0.5) * 1.8);
+      return { base, phase: Math.random() * Math.PI * 2, scale: index === 0 ? 1.05 : 0.15 + Math.random() * 0.23, direction: base.clone().normalize().add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() * 0.6)).normalize(), speed: 0.7 + Math.random() * 0.7 };
+    });
+    const abort = new AbortController();
+    threeState = { renderer, scene, camera, flock, bats, ringA, ringB, particles, glass, wire, body, geometry, bodyGeometry, glassMaterial, wireMaterial, bodyMaterial, environment, abort, frame: 0, elapsed: 0, burstStart: -100, rotationX: -0.2, rotationY: 0.42, targetX: -0.2, targetY: 0.42 };
+    const dummy = new THREE.Object3D();
+    const art = $("#login-art");
+    let drag = null;
+    art.addEventListener("pointerdown", (event) => {
+      drag = { x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moved: false };
+      art.setPointerCapture(event.pointerId);
+    }, { signal: abort.signal });
+    art.addEventListener("pointermove", (event) => {
+      if (!drag || !threeState) return;
+      const dx = event.clientX - drag.lastX;
+      const dy = event.clientY - drag.lastY;
+      if (Math.abs(event.clientX - drag.x) + Math.abs(event.clientY - drag.y) > 5) drag.moved = true;
+      threeState.targetY += dx * 0.006;
+      threeState.targetX += dy * 0.004;
+      threeState.targetX = clamp(threeState.targetX, -0.75, 0.75);
+      drag.lastX = event.clientX;
+      drag.lastY = event.clientY;
+    }, { signal: abort.signal });
+    art.addEventListener("pointerup", (event) => {
+      if (drag && !drag.moved) triggerFlockBurst();
+      drag = null;
+      if (art.hasPointerCapture(event.pointerId)) art.releasePointerCapture(event.pointerId);
+    }, { signal: abort.signal });
+    art.addEventListener("pointercancel", () => { drag = null; }, { signal: abort.signal });
+    const resize = () => {
+      if (!threeState) return;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      flock.position.x = width > 900 ? -1.6 : 0;
+      flock.position.y = width > 900 ? 0.1 : 1.4;
+      ringA.position.copy(flock.position);
+      ringB.position.copy(flock.position);
+    };
+    resize();
+    window.addEventListener("resize", resize, { signal: abort.signal, passive: true });
+    $("#login-screen").classList.add("three-ready");
+    const animate = (time) => {
+      if (!threeState) return;
+      const state = threeState;
+      state.elapsed = time * 0.001;
+      const elapsed = state.elapsed;
+      const burstTime = elapsed - state.burstStart;
+      state.rotationX += (state.targetX - state.rotationX) * 0.065;
+      state.rotationY += (state.targetY - state.rotationY) * 0.065;
+      flock.rotation.x = state.rotationX;
+      flock.rotation.y = state.rotationY;
+      ringA.rotation.z += 0.0014;
+      ringB.rotation.z -= 0.001;
+      particles.rotation.y = elapsed * 0.012;
+      bats.forEach((bat, index) => {
+        const floatY = Math.sin(elapsed * 1.2 + bat.phase) * 0.1;
+        const floatX = Math.cos(elapsed * 0.8 + bat.phase) * 0.06;
+        let burst = 0;
+        if (burstTime >= 0 && burstTime < 4.2) {
+          burst = burstTime < 1.1 ? 1 - Math.pow(1 - burstTime / 1.1, 3) : Math.max(0, 1 - (burstTime - 1.1) / 3.1);
+        }
+        dummy.position.set(bat.base.x + floatX + bat.direction.x * burst * 4.5 * bat.speed, bat.base.y + floatY + bat.direction.y * burst * 3.3 * bat.speed, bat.base.z + bat.direction.z * burst * 2.4);
+        dummy.rotation.set(Math.sin(elapsed + bat.phase) * 0.18, Math.sin(elapsed * 0.5 + bat.phase) * 0.35, index === 0 ? 0 : Math.sin(elapsed * 1.3 + bat.phase) * 0.4 + burst * bat.direction.x);
+        const flap = 1 + Math.sin(elapsed * 5.5 + bat.phase) * (index === 0 ? 0.025 : 0.1);
+        dummy.scale.set(bat.scale * flap, bat.scale * (1 + burst * 0.18), bat.scale);
+        dummy.updateMatrix();
+        glass.setMatrixAt(index, dummy.matrix);
+        wire.setMatrixAt(index, dummy.matrix);
+        dummy.position.z += 0.16 * bat.scale;
+        dummy.updateMatrix();
+        body.setMatrixAt(index, dummy.matrix);
+      });
+      glass.instanceMatrix.needsUpdate = true;
+      wire.instanceMatrix.needsUpdate = true;
+      body.instanceMatrix.needsUpdate = true;
+      renderer.render(scene, camera);
+      state.frame = requestAnimationFrame(animate);
+    };
+    stateSafeFrame(animate);
+  } catch {
+    $("#login-screen").classList.remove("three-ready");
+  }
+}
+function stateSafeFrame(animate) {
+  if (threeState) threeState.frame = requestAnimationFrame(animate);
 }
 function startLoginCanvas() {
   stopLoginCanvas();
@@ -2030,7 +2341,7 @@ function startLoginCanvasFallback() {
 }
 function runEntryLoading() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const duration = reduced ? 350 : 2450;
+  const duration = reduced ? 500 : 3800;
   const stages = [
     ["正在校准低氧航线", "连接 X-BAT 项目上下文与今日任务"],
     ["正在对齐 Gal8 节点", "把个人工作放入完整的科学问题"],
@@ -2059,18 +2370,22 @@ async function enterWorkspace() {
   const button = $("#enter-workspace");
   if (button.disabled) return;
   button.disabled = true;
+  workspaceEntered = false;
   sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ role: selectedLoginRole, at: Date.now() }));
   setRole(selectedLoginRole, false);
-  $("#login-screen").classList.add("leaving");
+  triggerFlockBurst();
   $("#entry-loader").classList.remove("hidden");
-  stopLoginCanvas();
   if (!cloudReady && !cloudConnecting) connectCloud(false);
   await runEntryLoading();
+  $("#login-screen").classList.add("leaving");
   $("#entry-loader").classList.add("hidden");
+  await delay(380);
+  stopLoginCanvas();
   $("#login-screen").classList.add("hidden");
   $("#login-screen").classList.remove("leaving");
   document.body.classList.remove("login-open");
   document.body.classList.add("workspace-entering");
+  animateProgressRing();
   setTimeout(() => document.body.classList.remove("workspace-entering"), 1100);
   button.disabled = false;
 }
@@ -2083,6 +2398,7 @@ function showLogin() {
   $("#login-screen").classList.remove("hidden", "leaving");
   document.body.classList.add("login-open");
   startLoginCanvas();
+  initLogin3D();
 }
 function initializeLogin() {
   let session = null;
@@ -2092,11 +2408,13 @@ function initializeLogin() {
     setRole(session.role, false);
     $("#login-screen").classList.add("hidden");
     document.body.classList.remove("login-open");
+    setTimeout(animateProgressRing, 120);
   } else {
     selectedLoginRole = "member";
     updateLoginSelection();
     document.body.classList.add("login-open");
     startLoginCanvas();
+    initLogin3D();
   }
 }
 function initializeMicroInteractions() {
@@ -2134,6 +2452,74 @@ function initializeMicroInteractions() {
     card.classList.add("is-selected");
   });
 }
+function animateProgressRing() {
+  workspaceEntered = true;
+  const ring = $("#hero-progress-ring");
+  ring.style.transition = "none";
+  ring.style.strokeDashoffset = "408.41";
+  requestAnimationFrame(() => requestAnimationFrame(renderStats));
+}
+function triggerFocusSignal() {
+  const visual = $(".focus-visual");
+  if (!visual) return;
+  focusBurstAt = performance.now();
+  focusProgress = 0.02;
+  visual.classList.remove("signal-active");
+  requestAnimationFrame(() => visual.classList.add("signal-active"));
+  const label = $(".focus-visual text");
+  if (label) label.textContent = "低氧信号触发 · Gal8 节点响应";
+  setTimeout(() => {
+    visual.classList.remove("signal-active");
+    if (label) label.textContent = "点击蝙蝠 · 触发 X-BAT 信号";
+  }, 2500);
+}
+function initializeFocusBat() {
+  const visual = $(".focus-visual");
+  if (!visual) return;
+  visual.addEventListener("click", triggerFocusSignal);
+  visual.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      triggerFocusSignal();
+    }
+  });
+  const bat = $(".focus-bat");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function frame(time) {
+    const delta = focusLastFrame ? Math.min(50, time - focusLastFrame) : 16;
+    focusLastFrame = time;
+    const bursting = time - focusBurstAt < 2200;
+    if (!reduced && currentView === "board" && $("#login-screen").classList.contains("hidden")) focusProgress += delta * (bursting ? 0.00048 : 0.00012);
+    const t = focusProgress % 1;
+    const one = 1 - t;
+    const x = one * one * 16 + 2 * one * t * 107 + t * t * 226;
+    const y = one * one * 125 + 2 * one * t * 5 + t * t * 63;
+    const dx = 2 * one * 91 + 2 * t * 119;
+    const dy = 2 * one * -120 + 2 * t * 58;
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    bat.setAttribute("transform", `translate(${x} ${y}) rotate(${angle})`);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+function observeTaskCards() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  if (!cardObserver) {
+    cardObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("card-scroll-in");
+          cardObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px 30px" });
+  }
+  $$(".task-card").forEach((card) => {
+    if (card.dataset.observed) return;
+    card.dataset.observed = "true";
+    cardObserver.observe(card);
+  });
+}
 function initializeReveal() {
   if (!("IntersectionObserver" in window)) {
     $$(".reveal").forEach((element) => element.classList.add("visible"));
@@ -2160,6 +2546,7 @@ function init() {
   renderAll();
   initializeReveal();
   initializeMicroInteractions();
+  initializeFocusBat();
   initializeLogin();
   setTimeout(() => connectCloud(false), 250);
 }

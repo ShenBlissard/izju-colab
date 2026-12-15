@@ -322,7 +322,7 @@ from jsonb_to_recordset($seed$
     "title":"X-BAT 项目机制图信息层级与视觉草图",
     "tag":"HP · 商业 / 美工 / 剪辑",
     "milestone":"m4",
-    "status":"progress",
+    "status":"open",
     "objective":"把厌氧靶向、Gal8 异噬激活与安全开关组织成清晰的可视化叙事，服务 Wiki 与答辩展示。",
     "protocol":"整理机制节点与因果关系，完成两版信息层级草图，邀请湿组检查科学表述。",
     "preset_hours":3.5,
