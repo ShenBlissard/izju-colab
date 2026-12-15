@@ -30,8 +30,8 @@ const memberGroups = {
   张同学: "湿实验负责人",
   陈同学: "湿实验组",
   周同学: "湿实验组",
-  覃欣月: "干实验组",
-  余沛妍: "Human Practices",
+  覃同学: "干实验组",
+  余同学: "Human Practices",
   黄老师: "指导老师"
 };
 const defaultTags = ["全部", "全员 / 定题调研", "湿实验 Wet Lab", "干实验 · 建模 / 硬件 / Wiki", "HP · 商业 / 美工 / 剪辑"];
@@ -54,7 +54,7 @@ const seedTasks = [
     id: "XBT-0714-02", title: "XenoFlow 微流控芯片低氧梯度多物理场仿真复核", tag: "干实验 · 建模 / 硬件 / Wiki", milestone: "m4", status: "progress",
     objective: "复核芯片内氧梯度与灌流参数的稳定性，为工程菌低氧靶向实验提供可解释的体外环境参数。",
     protocol: "1. 导入当前芯片几何结构与网格无关性结果。\n2. 对照三组入口流速与氧浓度边界条件。\n3. 导出中心区域氧梯度、流速云图与收敛记录。\n4. 标记异常网格和需要湿组进一步确认的参数。",
-    presetHours: 5, actualHours: 5, difficulty: 1.3, maxParticipants: 2, participants: ["覃欣月", "林同学"], owner: "覃欣月", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T09:00:00+08:00", updatedAt: "2027-07-14T09:00:00+08:00"
+    presetHours: 5, actualHours: 5, difficulty: 1.3, maxParticipants: 2, participants: ["覃同学", "林同学"], owner: "覃同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T09:00:00+08:00", updatedAt: "2027-07-14T09:00:00+08:00"
   },
   {
     id: "XBT-0713-03", title: "Gal8 展示菌株共培养后 LC3B 与 MHC-I/II qPCR 定量", tag: "湿实验 Wet Lab", milestone: "m4", status: "progress",
@@ -72,19 +72,19 @@ const seedTasks = [
     id: "XBT-0711-05", title: "XenoFlow 无线溶氧监测仪 55.5h 续航数据整理", tag: "干实验 · 建模 / 硬件 / Wiki", milestone: "m4", status: "done",
     objective: "评估无线溶氧监测硬件在长期培养场景下的供电可靠性，定位后续低功耗优化方向。",
     protocol: "统一采集频率，导出连续运行日志，检查电压变化、丢包和异常重启。",
-    presetHours: 4, actualHours: 4, difficulty: 1.2, maxParticipants: 2, participants: ["覃欣月"], owner: "覃欣月", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "连续运行 55.5 小时，未发生异常重启，末段有少量丢包。", overtimeReason: "", resultImageUrl: "", labBook: labText("验证 XenoFlow 原型机连续监测的续航与通信稳定性。", "以固定采样频率运行设备，导出 55.5 小时电压与通信日志，并核对时间戳完整性。", "设备连续运行 55.5 小时，未出现异常重启；末段存在少量数据丢包，需在下一版中复测天线位置和低电量状态。", "原始日志位于 Biomed-X/Hardware/XenoFlow/endurance-0711。"), version: 1, createdAt: "2027-07-10T09:00:00+08:00", updatedAt: "2027-07-11T20:30:00+08:00"
+    presetHours: 4, actualHours: 4, difficulty: 1.2, maxParticipants: 2, participants: ["覃同学"], owner: "覃同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "连续运行 55.5 小时，未发生异常重启，末段有少量丢包。", overtimeReason: "", resultImageUrl: "", labBook: labText("验证 XenoFlow 原型机连续监测的续航与通信稳定性。", "以固定采样频率运行设备，导出 55.5 小时电压与通信日志，并核对时间戳完整性。", "设备连续运行 55.5 小时，未出现异常重启；末段存在少量数据丢包，需在下一版中复测天线位置和低电量状态。", "原始日志位于 Biomed-X/Hardware/XenoFlow/endurance-0711。"), version: 1, createdAt: "2027-07-10T09:00:00+08:00", updatedAt: "2027-07-11T20:30:00+08:00"
   },
   {
     id: "XBT-0714-06", title: "胰腺癌临床访谈提纲第二轮修订与专家确认", tag: "HP · 商业 / 美工 / 剪辑", milestone: "m4", status: "open",
     objective: "将科研机制转化为临床专家可评价的问题，收集对应用场景、风险与验证指标的反馈，反哺实验设计。",
     protocol: "1. 回顾首轮访谈记录与问题清单。\n2. 合并重复问题，补充治疗场景和生物安全相关问题。\n3. 检查措辞是否避免引导性。\n4. 形成可发送专家确认的第二轮提纲。",
-    presetHours: 2.5, actualHours: 2.5, difficulty: 1, maxParticipants: 3, participants: [], owner: "余沛妍", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T10:00:00+08:00", updatedAt: "2027-07-14T10:00:00+08:00"
+    presetHours: 2.5, actualHours: 2.5, difficulty: 1, maxParticipants: 3, participants: [], owner: "余同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T10:00:00+08:00", updatedAt: "2027-07-14T10:00:00+08:00"
   },
   {
     id: "XBT-0709-07", title: "公众合成生物学安全认知问卷结果聚类整理", tag: "HP · 商业 / 美工 / 剪辑", milestone: "m3", status: "done",
     objective: "识别公众对工程菌治疗的主要安全关切，为风险沟通和安全开关设计提供依据。",
     protocol: "清洗无效问卷，按认知程度与关切主题归类，保留可追溯原始数据。",
-    presetHours: 3, actualHours: 3, difficulty: 1, maxParticipants: 3, participants: ["余沛妍"], owner: "余沛妍", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成问卷清洗和主题归类。", overtimeReason: "", resultImageUrl: "", labBook: labText("整理公众对工程菌治疗的安全性认知与主要关切。", "剔除作答时间异常和规律性问卷，对开放题进行主题编码，并与选择题结果交叉核对。", "样本主要关切集中在工程菌清除、长期定植和个体差异。原始数据与编码表已分开保存，后续将邀请湿组复核类别解释。", "匿名化数据位于 HP/Research/public-safety-0709。"), version: 1, createdAt: "2027-07-09T10:00:00+08:00", updatedAt: "2027-07-09T16:00:00+08:00"
+    presetHours: 3, actualHours: 3, difficulty: 1, maxParticipants: 3, participants: ["余同学"], owner: "余同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成问卷清洗和主题归类。", overtimeReason: "", resultImageUrl: "", labBook: labText("整理公众对工程菌治疗的安全性认知与主要关切。", "剔除作答时间异常和规律性问卷，对开放题进行主题编码，并与选择题结果交叉核对。", "样本主要关切集中在工程菌清除、长期定植和个体差异。原始数据与编码表已分开保存，后续将邀请湿组复核类别解释。", "匿名化数据位于 HP/Research/public-safety-0709。"), version: 1, createdAt: "2027-07-09T10:00:00+08:00", updatedAt: "2027-07-09T16:00:00+08:00"
   },
   {
     id: "XBT-0628-08", title: "L-鼠李糖诱导清除与温控双重开关方案评审", tag: "湿实验 Wet Lab", milestone: "m3", status: "done",
@@ -96,25 +96,25 @@ const seedTasks = [
     id: "XBT-0714-09", title: "Bifido Codon 启动子 / RBS 优化结果边界条件测试", tag: "干实验 · 建模 / 硬件 / Wiki", milestone: "m4", status: "open",
     objective: "检查离线序列设计工具在异常输入和边界条件下的稳定性，保证输出可被后续实验正确解读。",
     protocol: "准备合法、空缺、超长及非标准字符输入；记录输出、警告和异常；整理可复现测试用例。",
-    presetHours: 3, actualHours: 3, difficulty: 1.2, maxParticipants: 2, participants: [], owner: "覃欣月", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T11:20:00+08:00", updatedAt: "2027-07-14T11:20:00+08:00"
+    presetHours: 3, actualHours: 3, difficulty: 1.2, maxParticipants: 2, participants: [], owner: "覃同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T11:20:00+08:00", updatedAt: "2027-07-14T11:20:00+08:00"
   },
   {
     id: "XBT-0713-10", title: "X-BAT 项目机制图信息层级与视觉草图", tag: "HP · 商业 / 美工 / 剪辑", milestone: "m4", status: "progress",
     objective: "把厌氧靶向、Gal8 异噬激活与安全开关组织成清晰的可视化叙事，服务 Wiki 与答辩展示。",
     protocol: "整理机制节点与因果关系，完成两版信息层级草图，邀请湿组检查科学表述。",
-    presetHours: 3.5, actualHours: 3.5, difficulty: 1.1, maxParticipants: 2, participants: ["余沛妍"], owner: "余沛妍", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-13T13:00:00+08:00", updatedAt: "2027-07-13T13:00:00+08:00"
+    presetHours: 3.5, actualHours: 3.5, difficulty: 1.1, maxParticipants: 2, participants: ["余同学"], owner: "余同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-13T13:00:00+08:00", updatedAt: "2027-07-13T13:00:00+08:00"
   },
   {
     id: "XBT-0615-11", title: "XenoScale 异噬动力学初版模型与参数敏感性分析", tag: "干实验 · 建模 / 硬件 / Wiki", milestone: "m2", status: "done",
     objective: "以定量模型识别影响异噬动力学和抗原呈递的关键参数，为湿实验指标选择提供依据。",
     protocol: "建立初版常微分方程框架，定义参数范围并开展局部敏感性分析。",
-    presetHours: 6, actualHours: 6, difficulty: 1.6, maxParticipants: 2, participants: ["覃欣月"], owner: "覃欣月", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成初版模型与参数敏感性分析。", overtimeReason: "", resultImageUrl: "", labBook: labText("构建异噬动力学初版模型并识别关键敏感参数。", "定义状态变量和反应关系，完成参数范围设定、数值求解和局部敏感性分析。", "模型能够复现预设趋势，但部分参数缺少实验约束，当前仅用于相对比较，不作为定量预测结论。", "模型文件与说明位于 DryLab/XenoScale/model-v0.2。"), version: 1, createdAt: "2027-06-15T09:00:00+08:00", updatedAt: "2027-06-15T18:00:00+08:00"
+    presetHours: 6, actualHours: 6, difficulty: 1.6, maxParticipants: 2, participants: ["覃同学"], owner: "覃同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成初版模型与参数敏感性分析。", overtimeReason: "", resultImageUrl: "", labBook: labText("构建异噬动力学初版模型并识别关键敏感参数。", "定义状态变量和反应关系，完成参数范围设定、数值求解和局部敏感性分析。", "模型能够复现预设趋势，但部分参数缺少实验约束，当前仅用于相对比较，不作为定量预测结论。", "模型文件与说明位于 DryLab/XenoScale/model-v0.2。"), version: 1, createdAt: "2027-06-15T09:00:00+08:00", updatedAt: "2027-06-15T18:00:00+08:00"
   },
   {
     id: "XBT-0308-12", title: "工程菌胰腺癌治疗前沿文献证据图谱", tag: "全员 / 定题调研", milestone: "m1", status: "done",
     objective: "梳理工程菌肿瘤治疗的主要技术路线、证据等级与未解决问题，为 X-BAT 立项建立共同知识底座。",
     protocol: "按机制、底盘、安全性和验证方法分类文献，记录核心结论与局限。",
-    presetHours: 5, actualHours: 5, difficulty: 1, maxParticipants: 5, participants: ["林同学", "陈同学", "覃欣月"], owner: "张同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成证据图谱和组内分享。", overtimeReason: "", resultImageUrl: "", labBook: labText("建立工程菌肿瘤治疗文献证据图谱。", "按治疗机制、微生物底盘、生物安全和实验验证四个维度整理文献，并开展组内交叉复核。", "形成可追溯的证据矩阵，明确低氧靶向与免疫激活的研究机会；所有结论均保留原始文献链接和阅读笔记。", "文献矩阵位于 Research/Literature/evidence-map-v1。"), version: 1, createdAt: "2027-03-08T09:00:00+08:00", updatedAt: "2027-03-08T17:00:00+08:00"
+    presetHours: 5, actualHours: 5, difficulty: 1, maxParticipants: 5, participants: ["林同学", "陈同学", "覃同学"], owner: "张同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成证据图谱和组内分享。", overtimeReason: "", resultImageUrl: "", labBook: labText("建立工程菌肿瘤治疗文献证据图谱。", "按治疗机制、微生物底盘、生物安全和实验验证四个维度整理文献，并开展组内交叉复核。", "形成可追溯的证据矩阵，明确低氧靶向与免疫激活的研究机会；所有结论均保留原始文献链接和阅读笔记。", "文献矩阵位于 Research/Literature/evidence-map-v1。"), version: 1, createdAt: "2027-03-08T09:00:00+08:00", updatedAt: "2027-03-08T17:00:00+08:00"
   }
 ];
 const memes = [
@@ -128,16 +128,16 @@ const baseContributions = {
   张同学: { hours: 58, tasks: 12, books: 10, score: 91.6 },
   陈同学: { hours: 35, tasks: 7, books: 6, score: 51.5 },
   周同学: { hours: 29, tasks: 6, books: 5, score: 43.2 },
-  覃欣月: { hours: 61, tasks: 11, books: 9, score: 94.8 },
-  余沛妍: { hours: 47, tasks: 10, books: 9, score: 70.1 }
+  覃同学: { hours: 61, tasks: 11, books: 9, score: 94.8 },
+  余同学: { hours: 47, tasks: 10, books: 9, score: 70.1 }
 };
 const historicEvidence = {
   林同学: ["低氧培养条件文献复核", "共聚焦成像参数清单整理"],
   张同学: ["Gal8 表面展示方案设计", "双重安全开关联调评审"],
   陈同学: ["PDAC 细胞培养状态记录", "标准元件信息核对"],
   周同学: ["安全开关对照方案整理", "实验耗材与样本库盘点"],
-  覃欣月: ["XenoFlow 原型通信调试", "XenoScale 模型边界复核"],
-  余沛妍: ["临床专家首轮访谈", "X-BAT 视觉叙事框架"]
+  覃同学: ["XenoFlow 原型通信调试", "XenoScale 模型边界复核"],
+  余同学: ["临床专家首轮访谈", "X-BAT 视觉叙事框架"]
 };
 let state = { tasks: simpleClone(seedTasks), tags: [...defaultTags] };
 let pendingTaskIds = new Set();
@@ -157,6 +157,7 @@ let activeImageRemoved = false;
 let activePreviewUrl = "";
 let memeIndex = 0;
 let lastCompletedId = null;
+let stampAnimationId = null;
 let supabaseClient = null;
 let cloudReady = false;
 let cloudChannel = null;
@@ -168,6 +169,7 @@ let lastFocusedElement = null;
 let selectedLoginRole = "member";
 let loginAnimationFrame = null;
 let loginResizeHandler = null;
+let loginPointerHandler = null;
 let loginParticles = [];
 let atlasLevel = 0;
 let atlasZoom = 1;
@@ -175,9 +177,12 @@ let atlasPan = { x: 0, y: 0 };
 let atlasWorld = { width: 700, height: 680, nodes: [] };
 let atlasSelectedTaskId = null;
 let atlasDrag = null;
+let atlasPointers = new Map();
+let atlasPinch = null;
 let atlasSuppressClick = false;
 let atlasWheelAccumulator = 0;
 let atlasWheelTimer = null;
+let atlasLevelChangedAt = 0;
 const initialStatuses = Object.fromEntries(seedTasks.map((task) => [task.id, task.status]));
 function loadLocalState() {
   try {
@@ -199,6 +204,10 @@ function saveLocalState() {
     showToast("浏览器存储空间不足，当前修改仅保留在本页", "error");
   }
 }
+function normalizePersonName(name = "") {
+  if (!name || name.endsWith("同学") || name.endsWith("老师")) return name;
+  return `${[...name][0]}同学`;
+}
 function normalizeTask(task) {
   return {
     id: task.id || `LOCAL-${Date.now()}`,
@@ -212,10 +221,10 @@ function normalizeTask(task) {
     actualHours: Number(task.actualHours ?? task.presetHours ?? 4),
     difficulty: Number(task.difficulty ?? 1),
     maxParticipants: Number(task.maxParticipants ?? 2),
-    participants: Array.isArray(task.participants) ? task.participants : [],
-    owner: task.owner || "张同学",
-    assignedTo: task.assignedTo || "",
-    excludedMembers: Array.isArray(task.excludedMembers) ? task.excludedMembers : [],
+    participants: Array.isArray(task.participants) ? [...new Set(task.participants.map(normalizePersonName))] : [],
+    owner: normalizePersonName(task.owner || "张同学"),
+    assignedTo: normalizePersonName(task.assignedTo || ""),
+    excludedMembers: Array.isArray(task.excludedMembers) ? [...new Set(task.excludedMembers.map(normalizePersonName))] : [],
     rejectedComment: task.rejectedComment || "",
     rawNotes: task.rawNotes || "",
     overtimeReason: task.overtimeReason || "",
@@ -277,6 +286,7 @@ function setSyncStatus(mode, label) {
   const element = $("#sync-status");
   element.className = `sync-status ${mode}`;
   $("#sync-label").textContent = label;
+  if ($("#login-cloud-label")) $("#login-cloud-label").textContent = mode === "online" ? "云端已连接" : mode === "connecting" ? "正在连接" : "离线也可用";
   $(".connection-card")?.classList.toggle("online", mode === "online");
 }
 function openModal(id) {
@@ -332,7 +342,7 @@ function stampSVG(task) {
         ? { className: "progress", top: "IZJU-COLAB", main: "来晚了", bottom: "WORKING" }
         : { className: "open", top: "IZJU-COLAB", main: "快来人", bottom: "NEED YOU" };
   const uid = `stamp-${task.id.replace(/[^a-zA-Z0-9]/g, "")}`;
-  return `<div class="stamp ${config.className}" aria-hidden="true"><svg viewBox="0 0 150 150">
+  return `<div class="stamp ${config.className} ${task.id === stampAnimationId ? "stamp-animate" : ""}" aria-hidden="true"><svg viewBox="0 0 150 150">
     <defs><path id="${uid}-arc" d="M 30 65 A 49 49 0 0 1 116 55"/><filter id="${uid}-rough"><feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" seed="7" result="noise"/><feDisplacementMap in="SourceGraphic" in2="noise" scale="0.55"/></filter></defs>
     <g filter="url(#${uid}-rough)"><circle class="stamp-ring outer" cx="70" cy="70" r="52"/><circle class="stamp-ring inner" cx="70" cy="70" r="45"/>
     <path class="stamp-wave" d="M112 49c7-5 12 5 19 0s12 5 19 0"/><path class="stamp-wave" d="M115 59c7-5 12 5 19 0s12 5 19 0"/><path class="stamp-wave" d="M116 69c7-5 12 5 19 0s12 5 19 0"/><path class="stamp-wave" d="M115 79c7-5 12 5 19 0s12 5 19 0"/>
@@ -388,7 +398,12 @@ function renderBoard() {
   });
   renderTagFilters();
   renderStats();
-  setTimeout(() => { lastCompletedId = null; }, 700);
+  renderMyWork();
+  setTimeout(() => {
+    lastCompletedId = null;
+    stampAnimationId = null;
+    $$(".stamp.stamp-animate").forEach((stamp) => stamp.classList.remove("stamp-animate"));
+  }, 700);
 }
 function renderTagFilters() {
   $("#tag-filters").innerHTML = state.tags.map((tag) => {
@@ -404,10 +419,20 @@ function renderStats() {
   $("#hero-progress-value").innerHTML = `${progress}<span>%</span>`;
   $("#hero-progress-ring").style.strokeDashoffset = String(408.41 * (1 - progress / 100));
 }
+function renderMyWork() {
+  const panel = $("#my-work-panel");
+  if (!panel) return;
+  panel.classList.toggle("hidden", currentRole !== "member");
+  if (currentRole !== "member") return;
+  const tasks = state.tasks.filter((task) => task.status === "progress" && task.participants.includes(profiles.member.name)).sort((a, b) => Number(Boolean(b.rejectedComment)) - Number(Boolean(a.rejectedComment)));
+  $("#my-work-count").textContent = `${tasks.length} 项${tasks.some((task) => task.rejectedComment) ? " · 含待补充" : ""}`;
+  $("#my-work-list").innerHTML = tasks.length ? tasks.map((task) => `<article class="my-work-card ${task.rejectedComment ? "rejected" : ""}"><div><h4>${escapeHTML(task.title)}</h4><p>${task.rejectedComment ? "待补充 · " : ""}${task.actualHours}h / 预设 ${task.presetHours}h · ${escapeHTML(getMilestone(task.milestone).short)}</p></div><button class="card-action primary" data-action="checkin" data-id="${escapeHTML(task.id)}">${task.rejectedComment ? "补充记录" : "继续打卡"}${icon("arrow")}</button></article>`).join("") : `<div class="my-work-empty">目前没有已认领但未完成的任务，可以从下方看板主动认领。</div>`;
+}
 function findTask(id) {
   return state.tasks.find((task) => task.id === id);
 }
-async function saveTask(task, successMessage = "") {
+async function saveTask(task, successMessage = "", animateStamp = false) {
+  if (animateStamp) stampAnimationId = task.id;
   task.updatedAt = nowISO();
   pendingTaskIds.add(task.id);
   saveLocalState();
@@ -452,7 +477,7 @@ async function toggleClaim(id, forceCancel = false) {
       task.status = "open";
       task.rejectedComment = "";
     }
-    await saveTask(task, "已退出任务，报名人数已更新");
+    await saveTask(task, "已退出任务，报名人数已更新", true);
     return;
   }
   if (task.excludedMembers.includes(name) || (task.assignedTo && task.assignedTo !== name)) {
@@ -465,7 +490,7 @@ async function toggleClaim(id, forceCancel = false) {
   }
   task.participants.push(name);
   task.status = "progress";
-  await saveTask(task, "报名成功，这项任务已加入你的进行中");
+  await saveTask(task, "报名成功，这项任务已加入你的进行中", true);
 }
 function openTaskDetail(id) {
   const task = findTask(id);
@@ -991,7 +1016,7 @@ async function confirmLabBook() {
   lastCompletedId = task.id;
   closeModal("modal-checkin");
   switchView("board");
-  await saveTask(task, "Lab Book 已定稿入库");
+  await saveTask(task, "Lab Book 已定稿入库", true);
   animateCardToDone(task.id, sourceRect);
   button.disabled = false;
   button.innerHTML = `${icon("check")}确认定稿并打卡下班`;
@@ -1013,7 +1038,7 @@ async function confirmReject() {
   task.status = "progress";
   task.rejectedComment = comment;
   closeModal("modal-reject");
-  await saveTask(task, "已打回补充，对应进度与贡献分暂时撤回");
+  await saveTask(task, "已打回补充，对应进度与贡献分暂时撤回", true);
 }
 function openTagModal() {
   if (currentRole === "member") return;
@@ -1154,13 +1179,16 @@ function buildAtlasLayout() {
 function applyAtlasTransform() {
   $("#atlas-viewport")?.setAttribute("transform", `translate(${atlasPan.x} ${atlasPan.y}) scale(${atlasZoom})`);
   if ($("#atlas-zoom-value")) $("#atlas-zoom-value").textContent = `${Math.round(atlasZoom * 100)}%`;
+  updateAtlasMinimapViewport();
 }
 function fitAtlasMap() {
   const wrap = $("#atlas-map-wrap");
   if (!wrap) return;
-  const width = wrap.clientWidth || 900;
+  const fullWidth = wrap.clientWidth || 900;
   const height = wrap.clientHeight || 650;
-  $("#atlas-map").setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const inspectorReserve = window.innerWidth > 820 ? Math.min(400, fullWidth * 0.38) : 0;
+  const width = Math.max(360, fullWidth - inspectorReserve);
+  $("#atlas-map").setAttribute("viewBox", `0 0 ${fullWidth} ${height}`);
   const nodes = atlasWorld.nodes;
   if (!nodes.length) return;
   const minX = Math.min(...nodes.map((node) => node.x));
@@ -1188,6 +1216,28 @@ function renderAtlasInspector() {
   }
   container.innerHTML = `<div class="inspector-empty"><div class="inspector-orbit"></div><span class="eyebrow">MAP NAVIGATION</span><h3>从赛季，走进每一项工作</h3><p>先点击一个赛季阶段查看科学目标，再放大到具体任务。任务节点的 Lab Book 会完整显示在这里。</p><div class="goal-chips"><span>滚轮缩放</span><span>拖动平移</span><span>点击阅读</span></div></div>`;
 }
+function updateAtlasMinimapViewport() {
+  const viewport = $("#atlas-minimap-viewport");
+  const wrap = $("#atlas-map-wrap");
+  if (!viewport || !wrap || !atlasWorld.width) return;
+  const sx = 160 / atlasWorld.width;
+  const sy = 100 / atlasWorld.height;
+  viewport.setAttribute("x", String(-atlasPan.x / atlasZoom * sx));
+  viewport.setAttribute("y", String(-atlasPan.y / atlasZoom * sy));
+  viewport.setAttribute("width", String(wrap.clientWidth / atlasZoom * sx));
+  viewport.setAttribute("height", String(wrap.clientHeight / atlasZoom * sy));
+}
+function renderAtlasMinimap() {
+  const svg = $("#atlas-minimap-svg");
+  if (!svg) return;
+  const sx = 160 / atlasWorld.width;
+  const sy = 100 / atlasWorld.height;
+  const dots = atlasWorld.nodes.map((node) => node.type === "task"
+    ? `<rect class="minimap-dot task" x="${node.x * sx}" y="${node.y * sy}" width="${Math.max(2, node.w * sx)}" height="${Math.max(2, node.h * sy)}" rx="1"/>`
+    : `<circle class="minimap-dot" cx="${(node.x + node.w / 2) * sx}" cy="${(node.y + node.h / 2) * sy}" r="${node.type === "root" ? 2.4 : 1.6}"/>`).join("");
+  svg.innerHTML = `${dots}<rect class="minimap-viewport" id="atlas-minimap-viewport" x="0" y="0" width="1" height="1"/>`;
+  updateAtlasMinimapViewport();
+}
 function renderAtlasMap(fit = false) {
   if (!$("#atlas-viewport")) return;
   atlasWorld = buildAtlasLayout();
@@ -1213,13 +1263,16 @@ function renderAtlasMap(fit = false) {
   const visibleTasks = (currentMilestone === "all" ? state.tasks : state.tasks.filter((task) => task.milestone === currentMilestone)).filter(atlasTaskMatches);
   $("#atlas-match-count").textContent = `${visibleTasks.length} 项任务 · ${visibleTasks.filter((task) => task.labBook).length} 篇 Lab Book`;
   $("#atlas-level-label").textContent = ["赛季总览", "科学目标", "具体任务"][atlasLevel];
+  $("#map-scale-label").textContent = ["SEASON LEVEL", "GOAL LEVEL", "TASK LEVEL"][atlasLevel];
   $$(".map-breadcrumb span").forEach((element, index) => element.classList.toggle("active", index === atlasLevel));
   renderAtlasInspector();
   if (fit) fitAtlasMap();
   else applyAtlasTransform();
+  renderAtlasMinimap();
 }
 function setAtlasLevel(level) {
   atlasLevel = Math.round(clamp(level, 0, 2));
+  atlasLevelChangedAt = performance.now();
   if (atlasLevel === 0) currentMilestone = "all";
   atlasSelectedTaskId = null;
   renderAtlasMap(true);
@@ -1261,7 +1314,8 @@ function selectAtlasNode(type, id) {
   }
   if (type === "task") {
     atlasSelectedTaskId = id;
-    renderAtlasMap(false);
+    $$(".map-node.task").forEach((element) => element.classList.toggle("selected", element.dataset.atlasId === id));
+    renderAtlasInspector();
     const node = atlasWorld.nodes.find((item) => item.type === "task" && item.id === id);
     if (node) {
       const wrap = $("#atlas-map-wrap");
@@ -1302,13 +1356,50 @@ function bindAtlasInteractions() {
     else atlasZoomOut();
     atlasWheelAccumulator = 0;
   }, { passive: false });
+  const beginPinch = () => {
+    const points = [...atlasPointers.values()];
+    if (points.length < 2) return;
+    const center = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
+    atlasPinch = {
+      distance: Math.max(10, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y)),
+      zoom: atlasZoom,
+      worldX: (center.x - atlasPan.x) / atlasZoom,
+      worldY: (center.y - atlasPan.y) / atlasZoom
+    };
+    atlasDrag = null;
+    atlasSuppressClick = true;
+  };
   svg.addEventListener("pointerdown", (event) => {
-    atlasDrag = { x: event.clientX, y: event.clientY, panX: atlasPan.x, panY: atlasPan.y, moved: false, node: event.target.closest("[data-atlas-type]") };
+    atlasPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     svg.setPointerCapture(event.pointerId);
     svg.classList.add("dragging");
+    if (atlasPointers.size === 1) atlasDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, panX: atlasPan.x, panY: atlasPan.y, moved: false, node: event.target.closest("[data-atlas-type]") };
+    else if (atlasPointers.size === 2) beginPinch();
   });
   svg.addEventListener("pointermove", (event) => {
-    if (!atlasDrag) return;
+    if (atlasPointers.has(event.pointerId)) atlasPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (atlasPinch && atlasPointers.size >= 2) {
+      const points = [...atlasPointers.values()];
+      const distance = Math.max(10, Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y));
+      const center = { x: (points[0].x + points[1].x) / 2, y: (points[0].y + points[1].y) / 2 };
+      const ratio = distance / atlasPinch.distance;
+      const canChangeLevel = performance.now() - atlasLevelChangedAt > 280;
+      if (canChangeLevel && ratio > 1.32 && atlasLevel < 2) {
+        setAtlasLevel(atlasLevel + 1);
+        beginPinch();
+        return;
+      }
+      if (canChangeLevel && ratio < 0.74 && atlasLevel > 0) {
+        setAtlasLevel(atlasLevel - 1);
+        beginPinch();
+        return;
+      }
+      atlasZoom = clamp(atlasPinch.zoom * ratio, 0.32, 2.2);
+      atlasPan = { x: center.x - atlasPinch.worldX * atlasZoom, y: center.y - atlasPinch.worldY * atlasZoom };
+      applyAtlasTransform();
+      return;
+    }
+    if (!atlasDrag || atlasDrag.pointerId !== event.pointerId) return;
     const dx = event.clientX - atlasDrag.x;
     const dy = event.clientY - atlasDrag.y;
     if (Math.abs(dx) + Math.abs(dy) > 4) atlasDrag.moved = true;
@@ -1316,7 +1407,16 @@ function bindAtlasInteractions() {
     applyAtlasTransform();
   });
   const endDrag = (event) => {
-    if (!atlasDrag) return;
+    atlasPointers.delete(event.pointerId);
+    if (atlasPinch) {
+      if (atlasPointers.size < 2) atlasPinch = null;
+      atlasDrag = null;
+      atlasSuppressClick = true;
+      if (!atlasPointers.size) svg.classList.remove("dragging");
+      setTimeout(() => { atlasSuppressClick = false; }, 40);
+      return;
+    }
+    if (!atlasDrag || atlasDrag.pointerId !== event.pointerId) return;
     const completedDrag = atlasDrag;
     atlasDrag = null;
     svg.classList.remove("dragging");
@@ -1333,7 +1433,8 @@ function bindAtlasInteractions() {
   $("#atlas-inspector").addEventListener("click", (event) => {
     if (event.target.closest("[data-atlas-clear]")) {
       atlasSelectedTaskId = null;
-      renderAtlasMap(false);
+      $$(".map-node.selected").forEach((node) => node.classList.remove("selected"));
+      renderAtlasInspector();
     }
     if (event.target.closest("[data-atlas-expand]")) setAtlasLevel(2);
   });
@@ -1751,10 +1852,121 @@ function updateLoginSelection() {
 function stopLoginCanvas() {
   if (loginAnimationFrame) cancelAnimationFrame(loginAnimationFrame);
   if (loginResizeHandler) window.removeEventListener("resize", loginResizeHandler);
+  if (loginPointerHandler) window.removeEventListener("pointermove", loginPointerHandler);
   loginAnimationFrame = null;
   loginResizeHandler = null;
+  loginPointerHandler = null;
 }
 function startLoginCanvas() {
+  stopLoginCanvas();
+  const canvas = $("#login-canvas");
+  if (!canvas) return;
+  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "high-performance" });
+  if (!gl) {
+    startLoginCanvasFallback();
+    return;
+  }
+  const vertexSource = "attribute vec2 a_position;void main(){gl_Position=vec4(a_position,0.0,1.0);}";
+  const fragmentSource = `precision highp float;
+uniform vec2 u_resolution;
+uniform vec2 u_mouse;
+uniform float u_time;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+float noise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}
+float fbm(vec2 p){float value=0.0;float amplitude=0.5;mat2 rotation=mat2(0.8,-0.6,0.6,0.8);for(int i=0;i<5;i++){value+=amplitude*noise(p);p=rotation*p*2.03+vec2(4.2,1.7);amplitude*=0.5;}return value;}
+void main(){
+  vec2 frag=gl_FragCoord.xy/u_resolution.xy;
+  float aspect=u_resolution.x/u_resolution.y;
+  vec2 uv=(frag-0.5)*vec2(aspect,1.0);
+  vec2 mouse=(u_mouse-0.5)*vec2(aspect,1.0);
+  float time=u_time*0.065;
+  float mouseDistance=length(uv-mouse);
+  float lens=exp(-mouseDistance*3.4);
+  vec2 direction=normalize(uv-mouse+vec2(0.0001));
+  vec2 p=uv*1.25+direction*sin(mouseDistance*12.0-u_time*1.2)*0.055*lens;
+  float first=fbm(p+vec2(time,-time*0.6));
+  float second=fbm(p*2.1+vec2(first*1.8,-first*1.3)+vec2(-time*0.45,time*0.3));
+  float ribbon=0.5+0.5*sin(uv.x*2.2+first*5.0+second*2.0+time*0.7);
+  vec3 pearl=vec3(0.935,0.953,0.968);
+  vec3 blue=vec3(0.61,0.72,0.84);
+  vec3 lavender=vec3(0.79,0.75,0.86);
+  vec3 color=mix(pearl,blue,smoothstep(0.3,1.25,first+second*0.45)*0.58);
+  color=mix(color,lavender,ribbon*0.2+second*0.1);
+  float specular=pow(max(0.0,1.0-abs(second-0.52)*5.5),16.0);
+  color+=vec3(1.0,1.0,1.0)*specular*0.16;
+  color+=vec3(0.12,0.16,0.2)*lens*0.07;
+  float vignette=1.0-smoothstep(0.35,1.25,length(uv)*0.62);
+  color*=0.97+vignette*0.03;
+  gl_FragColor=vec4(color,1.0);
+}`;
+  function compile(type, source) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  }
+  const vertex = compile(gl.VERTEX_SHADER, vertexSource);
+  const fragment = compile(gl.FRAGMENT_SHADER, fragmentSource);
+  if (!vertex || !fragment) {
+    const replacement = canvas.cloneNode(false);
+    canvas.replaceWith(replacement);
+    startLoginCanvasFallback();
+    return;
+  }
+  const program = gl.createProgram();
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const replacement = canvas.cloneNode(false);
+    canvas.replaceWith(replacement);
+    startLoginCanvasFallback();
+    return;
+  }
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const position = gl.getAttribLocation(program, "a_position");
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  const resolutionUniform = gl.getUniformLocation(program, "u_resolution");
+  const mouseUniform = gl.getUniformLocation(program, "u_mouse");
+  const timeUniform = gl.getUniformLocation(program, "u_time");
+  const mouse = { x: 0.42, y: 0.55, targetX: 0.42, targetY: 0.55 };
+  loginPointerHandler = (event) => {
+    mouse.targetX = event.clientX / window.innerWidth;
+    mouse.targetY = 1 - event.clientY / window.innerHeight;
+  };
+  window.addEventListener("pointermove", loginPointerHandler, { passive: true });
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const resize = () => {
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.6);
+    canvas.width = Math.round(window.innerWidth * ratio);
+    canvas.height = Math.round(window.innerHeight * ratio);
+    canvas.style.width = `${window.innerWidth}px`;
+    canvas.style.height = `${window.innerHeight}px`;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  resize();
+  loginResizeHandler = resize;
+  window.addEventListener("resize", resize, { passive: true });
+  const draw = (time) => {
+    mouse.x += (mouse.targetX - mouse.x) * 0.065;
+    mouse.y += (mouse.targetY - mouse.y) * 0.065;
+    gl.uniform2f(resolutionUniform, canvas.width, canvas.height);
+    gl.uniform2f(mouseUniform, mouse.x, mouse.y);
+    gl.uniform1f(timeUniform, time * 0.001);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!reduced && !$("#login-screen").classList.contains("hidden")) loginAnimationFrame = requestAnimationFrame(draw);
+  };
+  loginAnimationFrame = requestAnimationFrame(draw);
+}
+function startLoginCanvasFallback() {
   stopLoginCanvas();
   const canvas = $("#login-canvas");
   if (!canvas) return;
@@ -1820,10 +2032,10 @@ function runEntryLoading() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const duration = reduced ? 350 : 2450;
   const stages = [
-    ["正在唤醒工程菌", "连接 X-BAT 项目上下文与今日任务"],
-    ["正在对齐项目目标", "把个人工作放入完整的科学问题"],
+    ["正在校准低氧航线", "连接 X-BAT 项目上下文与今日任务"],
+    ["正在对齐 Gal8 节点", "把个人工作放入完整的科学问题"],
     ["正在同步 Lab Book", "整理定稿记录、工时与结果附件"],
-    ["正在展开工作台", "准备好继续你的下一次发现"]
+    ["X-BAT 准备就绪", "蝙蝠即将抵达你的科研工作台"]
   ];
   return new Promise((resolve) => {
     const start = performance.now();
@@ -1900,6 +2112,15 @@ function initializeMicroInteractions() {
     setTimeout(() => ripple.remove(), 600);
   });
   document.addEventListener("pointermove", (event) => {
+    const art = $("#login-art");
+    if (art && !$("#login-screen").classList.contains("hidden")) {
+      const x = event.clientX / window.innerWidth - 0.5;
+      const y = event.clientY / window.innerHeight - 0.5;
+      art.style.setProperty("--ry", `${x * 13}deg`);
+      art.style.setProperty("--rx", `${-y * 10}deg`);
+      art.style.setProperty("--tx", `${x * 16}px`);
+      art.style.setProperty("--ty", `${y * 12}px`);
+    }
     const card = event.target.closest(".task-card");
     if (!card) return;
     const rect = card.getBoundingClientRect();
