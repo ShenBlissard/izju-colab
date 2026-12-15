@@ -69,10 +69,10 @@ GitHub Pages
        ├─ Supabase Storage：实验结果图片
        ├─ SiliconFlow：Qwen/Qwen2.5-7B-Instruct 流式生成
        ├─ Web Speech API：浏览器中文语音识别
-       └─ localStorage + 内置 X-BAT 数据：离线降级
+       └─ localStorage + 内置 X-BAT 数据：离线降级与待同步队列
 ```
 
-项目无需 npm 安装或构建，部署后可直接访问。数据库异常、表未初始化或网络离线时，页面会先使用内置数据并回退到 localStorage，不阻断核心演示。
+项目无需 npm 安装或构建，部署后可直接访问。数据库异常、表未初始化或网络离线时，页面会先使用内置数据并回退到 localStorage，不阻断核心演示。离线修改会进入持久化待同步队列，重新连接后自动上传；同一任务的连续修改按顺序写入，避免快速点击造成覆盖。
 
 ## 本地运行
 
@@ -202,7 +202,7 @@ README.md           产品、运行、部署与 AI 协同说明
 - 390px 移动端无横向溢出。
 - 自动化流程未发现 JavaScript 页面运行错误。
 
-Supabase 的真实写入和 Storage 上传需在 SQL Editor 执行初始化脚本后再进行云端联调。
+Supabase 云端联调已通过：任务报名真实入库、模拟时间戳保留、Storage 图片上传与公网读取、Lab Book 检索、第二浏览器同步均正常；验收结束后任务已恢复至原始状态，未在看板遗留测试任务。
 
 ## AI 协同开发说明与关键取舍
 

@@ -2,6 +2,7 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 const STORAGE_KEY = "izju_colab_midseason_v3";
+const PENDING_STORAGE_KEY = "izju_colab_pending_sync_v1";
 const AI_STORAGE_KEY = "izju_colab_ai_config_v2";
 const SUPABASE_URL = "https://ifzkziawqtgfmypsrzhn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_mERMW_BQS7KXJsKXCddQ4Q_yLcRR9t2";
@@ -138,6 +139,9 @@ const historicEvidence = {
   余沛妍: ["临床专家首轮访谈", "X-BAT 视觉叙事框架"]
 };
 let state = { tasks: simpleClone(seedTasks), tags: [...defaultTags] };
+let pendingTaskIds = new Set();
+let taskWriteChains = new Map();
+let cloudConnecting = false;
 let currentRole = "member";
 let currentView = "board";
 let currentTag = "全部";
@@ -167,13 +171,16 @@ function loadLocalState() {
     if (saved && Array.isArray(saved.tasks) && Array.isArray(saved.tags)) {
       state = { tasks: saved.tasks.map(normalizeTask), tags: saved.tags.length ? saved.tags : [...defaultTags] };
     }
+    pendingTaskIds = new Set(JSON.parse(localStorage.getItem(PENDING_STORAGE_KEY) || "[]"));
   } catch {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(PENDING_STORAGE_KEY);
   }
 }
 function saveLocalState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify([...pendingTaskIds]));
   } catch {
     showToast("浏览器存储空间不足，当前修改仅保留在本页", "error");
   }
@@ -384,23 +391,36 @@ function findTask(id) {
 }
 async function saveTask(task, successMessage = "") {
   task.updatedAt = nowISO();
+  pendingTaskIds.add(task.id);
   saveLocalState();
   renderAll();
   if (successMessage) showToast(successMessage);
   if (!cloudReady || !supabaseClient) {
-    setSyncStatus("", "已保存到本地");
+    setSyncStatus("", "已保存到本地 · 等待同步");
     return false;
   }
-  try {
-    const { error } = await supabaseClient.from("tasks").upsert(taskToRow(task));
+  const snapshot = taskToRow(task);
+  const previous = taskWriteChains.get(task.id) || Promise.resolve();
+  const write = previous.catch(() => false).then(async () => {
+    const { error } = await supabaseClient.from("tasks").upsert(snapshot);
     if (error) throw error;
-    setSyncStatus("online", "云端已同步");
+    if (new Date(findTask(task.id)?.updatedAt).getTime() === new Date(snapshot.updated_at).getTime()) {
+      pendingTaskIds.delete(task.id);
+      saveLocalState();
+      setSyncStatus("online", "云端已同步");
+    }
     return true;
-  } catch {
-    setSyncStatus("", "本地保存 · 云端未同步");
-    showToast("修改已保存在本地，云端暂时未同步", "error");
+  }).catch(() => {
+    if (new Date(findTask(task.id)?.updatedAt).getTime() === new Date(snapshot.updated_at).getTime()) {
+      setSyncStatus("", "本地保存 · 云端未同步");
+      showToast("修改已保存在本地，云端暂时未同步", "error");
+    }
     return false;
-  }
+  });
+  taskWriteChains.set(task.id, write);
+  const result = await write;
+  if (taskWriteChains.get(task.id) === write) taskWriteChains.delete(task.id);
+  return result;
 }
 async function toggleClaim(id, forceCancel = false) {
   if (currentRole !== "member") return;
@@ -1149,19 +1169,39 @@ function renderAll() {
   renderLabBooks();
   renderAnalytics();
 }
+async function flushPendingTasks() {
+  for (const id of [...pendingTaskIds]) {
+    const task = findTask(id);
+    if (!task) {
+      pendingTaskIds.delete(id);
+      continue;
+    }
+    const { error } = await supabaseClient.from("tasks").upsert(taskToRow(task));
+    if (error) throw error;
+    pendingTaskIds.delete(id);
+  }
+  saveLocalState();
+}
 async function connectCloud(manual = false) {
+  if (cloudConnecting) return;
+  cloudConnecting = true;
   setSyncStatus("connecting", "正在连接云端");
   try {
     if (!window.supabase) throw new Error("Supabase SDK unavailable");
     if (!supabaseClient) supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
     const { data, error } = await supabaseClient.from("tasks").select("*").order("updated_at", { ascending: false });
     if (error) throw error;
-    const tagResult = await supabaseClient.from("custom_tags").select("name").order("created_at", { ascending: true });
+    const pendingTasks = state.tasks.filter((task) => pendingTaskIds.has(task.id));
     state.tasks = (data || []).map(taskFromRow);
-    if (!tagResult.error && tagResult.data?.length) {
-      const cloudTags = tagResult.data.map((item) => item.name);
-      state.tags = [...defaultTags, ...cloudTags.filter((tag) => !defaultTags.includes(tag))];
-    }
+    pendingTasks.forEach((task) => {
+      const index = state.tasks.findIndex((cloudTask) => cloudTask.id === task.id);
+      if (index >= 0) state.tasks[index] = task;
+      else state.tasks.unshift(task);
+    });
+    const localCustomTags = state.tags.filter((tag) => !defaultTags.includes(tag));
+    const tagResult = await supabaseClient.from("custom_tags").select("name").order("created_at", { ascending: true });
+    const cloudTags = tagResult.error ? [] : tagResult.data.map((item) => item.name);
+    state.tags = [...new Set([...defaultTags, ...cloudTags, ...localCustomTags])];
     cloudReady = true;
     saveLocalState();
     setSyncStatus("online", "云端实时同步");
@@ -1172,6 +1212,7 @@ async function connectCloud(manual = false) {
         else {
           const incoming = taskFromRow(payload.new);
           const index = state.tasks.findIndex((task) => task.id === incoming.id);
+          if (index >= 0 && pendingTaskIds.has(incoming.id) && new Date(state.tasks[index].updatedAt) > new Date(incoming.updatedAt)) return;
           if (index >= 0) state.tasks[index] = incoming;
           else state.tasks.unshift(incoming);
         }
@@ -1187,11 +1228,21 @@ async function connectCloud(manual = false) {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setSyncStatus("online", "云端已连接 · 实时频道待恢复");
       });
     }
+    try {
+      await flushPendingTasks();
+      for (const tag of localCustomTags) {
+        await supabaseClient.from("custom_tags").upsert({ name: tag, created_by: "本地同步" }, { onConflict: "name", ignoreDuplicates: true });
+      }
+    } catch {
+      setSyncStatus("online", "云端已连接 · 有待同步修改");
+    }
     if (manual) showToast("Supabase 云端连接成功");
   } catch {
     cloudReady = false;
     setSyncStatus("", "本地演示 · 云端离线");
     if (manual) showToast("云端尚未初始化或网络不可用，继续使用本地模式", "error");
+  } finally {
+    cloudConnecting = false;
   }
 }
 function fallbackMemeSVG(index) {
