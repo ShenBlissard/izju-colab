@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f6f7">
+  <meta name="description" content="iZJU-China CoLab，让每一次实验都有迹可循。面向 iGEM 团队的轻量科研协作与 Lab Book 平台。">
+  <title>iZJU-China CoLab · 让每一次实验都有迹可循</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23182d2b'/%3E%3Cpath d='M19 18v28M45 18v28M19 24h26M19 40h26' stroke='%237dd3c7' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 6.5v13M8 7h8M8 11h6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.6-1H3v-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6V3h4v.09A1.7 1.7 0 0 0 15 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 1.6 1h.09v4H21a1.7 1.7 0 0 0-1.6 1z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3 1.3 3.7L17 8l-3.7 1.3L12 13l-1.3-3.7L7 8l3.7-1.3zM19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9zM5 14l.9 2.1L8 17l-2.1.9L5 20l-.9-2.1L2 17l2.1-.9z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4 16 7h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h4l1.5-3z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h9a7 7 0 0 1 7 7"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3M8 15h8"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4C12 4 5 7 5 14a6 6 0 0 0 6 6c7 0 9-8 9-16zM4 21c3-6 7-9 12-12"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 6v5h-5M4 18v-5h5M6.1 9a7 7 0 0 1 11.5-2.6L20 11M4 13l2.4 4.6A7 7 0 0 0 18 15"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
+  </svg>
+
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="app-header shell">
+    <button class="brand" data-nav="board" aria-label="返回今日工作台">
+      <span class="brand-mark"><span></span><span></span><span></span></span>
+      <span class="brand-copy"><strong>iZJU-China <em>CoLab</em></strong><small>Research, together.</small></span>
+    </button>
+    <nav class="main-nav" aria-label="主导航">
+      <button class="nav-item active" data-nav="board" id="nav-board"><svg><use href="#i-grid"></use></svg><span>今日工作台</span></button>
+      <button class="nav-item" data-nav="roadmap" id="nav-roadmap"><svg><use href="#i-book"></use></svg><span>全景与 Lab Book</span></button>
+      <button class="nav-item hidden" data-nav="analytics" id="nav-analytics"><svg><use href="#i-chart"></use></svg><span>贡献度中心</span></button>
+    </nav>
+    <div class="header-actions">
+      <div class="sync-status" id="sync-status" title="数据同步状态"><span class="sync-dot"></span><span id="sync-label">本地演示</span></div>
+      <label class="role-control" title="切换演示视角">
+        <span class="role-avatar" id="role-avatar">林</span>
+        <span class="role-copy"><small>当前视角</small><select id="role-select" aria-label="切换角色"><option value="member">普通成员 · 林同学</option><option value="leader">任务负责人 · 张诚予</option><option value="admin">管理员 · 黄老师</option></select></span>
+      </label>
+      <button class="icon-button" id="open-settings" aria-label="AI 接口设置" title="AI 接口设置"><svg><use href="#i-settings"></use></svg></button>
+    </div>
+  </header>
+
+  <main class="shell main-shell">
+    <section class="view active" id="view-board">
+      <div class="hero-grid reveal">
+        <article class="hero-main">
+          <div class="hero-grid-lines"></div>
+          <div class="hero-topline"><span class="eyebrow"><span class="live-dot"></span>2027 SEASON · MILESTONE 04</span><span class="hero-date">SIMULATION / 2027.07.14</span></div>
+          <div class="hero-content">
+            <p class="hero-kicker">A quieter way to move science forward.</p>
+            <h1>让每一次实验，<br><span>都有迹可循。</span></h1>
+            <p class="hero-description">从今日任务到结构化 Lab Book，把分散的协作、结果与贡献，沉淀成同一条清晰的科研路径。</p>
+            <div class="hero-actions">
+              <button class="button button-dark" data-action="scroll-board">查看今日任务<svg><use href="#i-arrow"></use></svg></button>
+              <button class="button button-ghost" data-nav="roadmap">探索项目全景</button>
+            </div>
+          </div>
+          <div class="mechanism-strip">
+            <div class="mechanism-title"><span>X-BAT / MECHANISM</span><small>从工程菌到免疫激活</small></div>
+            <div class="mechanism-steps">
+              <div class="mechanism-step"><span>01</span><div><strong>厌氧靶向</strong><small>低氧定植</small></div></div>
+              <div class="mechanism-line"></div>
+              <div class="mechanism-step"><span>02</span><div><strong>胞内验证</strong><small>共聚焦成像</small></div></div>
+              <div class="mechanism-line"></div>
+              <div class="mechanism-step"><span>03</span><div><strong>异噬激活</strong><small>Gal8 · LC3B</small></div></div>
+              <div class="mechanism-line"></div>
+              <div class="mechanism-step"><span>04</span><div><strong>抗原呈递</strong><small>MHC-I / II</small></div></div>
+            </div>
+          </div>
+          <svg class="hero-orbit" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="84"/><circle cx="120" cy="120" r="56"/><path d="M35 120h170M120 35v170"/><circle class="orbit-dot dot-a" cx="120" cy="36" r="5"/><circle class="orbit-dot dot-b" cx="176" cy="120" r="4"/></svg>
+        </article>
+
+        <aside class="hero-side">
+          <article class="pulse-card">
+            <div class="pulse-top"><div><span class="eyebrow light">PROJECT PULSE</span><h2>X-BAT</h2></div><span class="status-badge dark">暑期攻坚中</span></div>
+            <div class="progress-orbit-wrap">
+              <svg class="progress-orbit" viewBox="0 0 160 160"><circle class="orbit-track" cx="80" cy="80" r="65"/><circle class="orbit-value" id="hero-progress-ring" cx="80" cy="80" r="65"/></svg>
+              <div class="progress-orbit-text"><strong id="hero-progress-value">64<span>%</span></strong><small>当前阶段进度</small></div>
+            </div>
+            <div class="pulse-caption"><span class="pulse-icon"><svg><use href="#i-target"></use></svg></span><p>验证工程化长双歧杆菌的入胞效率，打通 Gal8 异噬激活的关键证据链。</p></div>
+          </article>
+          <article class="today-card">
+            <div class="today-heading"><div><span class="eyebrow">TODAY AT BIOMED-X</span><h2>7 月 14 日 · 星期二</h2></div><span class="weather-mark">23°C</span></div>
+            <div class="today-stats"><div><strong id="stat-open">0</strong><span>等待认领</span></div><div><strong id="stat-active">0</strong><span>正在进行</span></div><div><strong id="stat-done">0</strong><span>已沉淀记录</span></div></div>
+            <div class="lab-note"><span class="lab-note-avatar">黄</span><p><strong>黄老师 · 今日提示</strong><span>先记录异常，再追求完美。真实的失败同样值得被看见。</span></p></div>
+          </article>
+        </aside>
+      </div>
+
+      <section class="workspace-section reveal" id="today-workspace">
+        <div class="section-heading">
+          <div><span class="section-index">01 / WORKSPACE</span><h2>今天，一起推进哪一步？</h2><p>主动认领，轻松记录。你的每一项工作都与项目目标相连。</p></div>
+          <div class="section-actions"><button class="button button-secondary leader-only hidden" id="add-tag-button"><svg><use href="#i-plus"></use></svg>新增分组</button><button class="button button-primary leader-only hidden" id="new-task-button"><svg><use href="#i-plus"></use></svg>发布今日任务</button></div>
+        </div>
+        <div class="filter-row"><div class="tag-filters" id="tag-filters"></div><span class="filter-hint"><kbd>Click</kbd> 按研究方向筛选</span></div>
+        <div class="board-grid">
+          <section class="board-column column-open"><div class="column-heading"><div><span class="column-dot amber"></span><h3>待认领</h3><span class="column-count" id="count-open">0</span></div><small>OPEN</small></div><div class="task-list" id="col-open"></div></section>
+          <section class="board-column column-progress"><div class="column-heading"><div><span class="column-dot blue"></span><h3>进行中</h3><span class="column-count" id="count-progress">0</span></div><small>IN PROGRESS</small></div><div class="task-list" id="col-progress"></div></section>
+          <section class="board-column column-done"><div class="column-heading"><div><span class="column-dot green"></span><h3>已入库</h3><span class="column-count" id="count-done">0</span></div><small>LAB BOOK</small></div><div class="task-list" id="col-done"></div></section>
+        </div>
+      </section>
+      <div class="quiet-manifesto reveal"><span>Less reporting. More discovering.</span><p>好的协作工具，不应该成为实验之后的第二份实验。</p><svg><use href="#i-leaf"></use></svg></div>
+    </section>
+
+    <section class="view" id="view-roadmap">
+      <div class="page-intro reveal"><span class="section-index">02 / PROJECT ATLAS</span><h1>看见个人工作背后的<br>完整科研叙事。</h1><p>从赛季里程碑到每一篇实验记录，知道我们已经走了多远，也知道下一步为什么重要。</p></div>
+      <section class="atlas-card reveal"><div class="card-section-heading"><div><span class="eyebrow">2027 SEASON ROADMAP</span><h2>五大赛季阶段</h2></div><button class="text-button" id="show-all-milestones">查看全部记录<svg><use href="#i-arrow"></use></svg></button></div><div class="milestone-track" id="milestone-track"></div><div class="milestone-detail" id="milestone-detail"></div></section>
+      <section class="labbook-section reveal">
+        <div class="section-heading compact"><div><span class="section-index">STRUCTURED KNOWLEDGE</span><h2>在线 Lab Book</h2><p>所有定稿记录都在这里成为可检索、可复用的团队知识。</p></div><button class="button button-dark" id="export-markdown"><svg><use href="#i-download"></use></svg>导出 Wiki Markdown</button></div>
+        <div class="labbook-toolbar"><label class="search-box"><svg><use href="#i-search"></use></svg><input id="labbook-search" type="search" placeholder="搜索任务、菌株、方法或成员…"></label><div id="labbook-role-filter"></div></div>
+        <div class="labbook-summary" id="labbook-summary"></div>
+        <div class="labbook-list" id="labbook-list"></div>
+      </section>
+    </section>
+
+    <section class="view" id="view-analytics">
+      <div class="page-intro analytics-intro reveal"><span class="section-index">03 / CONTRIBUTION LEDGER</span><h1>让真实投入，<br>拥有可靠的证据。</h1><p>只在管理员视角呈现量化结果。关注持续贡献，而非制造前台竞争。</p><span class="admin-chip"><svg><use href="#i-shield"></use></svg>管理员专属演示视图</span></div>
+      <section class="analytics-note reveal"><div><svg><use href="#i-shield"></use></svg><p><strong>贡献分 = Σ（最终有效工时 × 难度系数 + 定稿加分 10）</strong><span>被打回且尚未重新定稿的记录不计分；修正入库后自动恢复。</span></p></div><button class="button button-secondary" id="export-csv"><svg><use href="#i-download"></use></svg>导出评优考核 CSV</button></section>
+      <section class="heatmap-card reveal"><div class="card-section-heading"><div><span class="eyebrow">BIOMED-X ACTIVITY</span><h2>全队赛季活跃度</h2><p>基于历史演示数据与实时定稿记录生成</p></div><div class="heat-legend"><span>少</span><i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i><span>多</span></div></div><div class="heatmap-scroll"><div class="heatmap-months" id="heatmap-months"></div><div class="heatmap-grid" id="heatmap-grid"></div></div></section>
+      <div class="analytics-grid reveal"><section class="leaderboard-card"><div class="card-section-heading"><div><span class="eyebrow">TEAM CONTRIBUTION</span><h2>贡献度量化排行</h2></div><span class="soft-badge">实时计算</span></div><div class="table-scroll"><table><thead><tr><th>排名</th><th>成员</th><th>有效工时</th><th>定稿记录</th><th>贡献分</th><th></th></tr></thead><tbody id="leaderboard-body"></tbody></table></div></section><aside class="evidence-card"><div class="card-section-heading"><div><span class="eyebrow">EVIDENCE CHAIN</span><h2>工作证据回溯</h2></div></div><div id="evidence-panel"></div></aside></div>
+    </section>
+  </main>
+
+  <footer class="app-footer shell"><div class="footer-brand"><span class="brand-mark small"><span></span><span></span><span></span></span><strong>iZJU-China CoLab</strong></div><p>Built for curiosity, collaboration, and quieter lab days.</p><span>2027 SEASON PROTOTYPE</span></footer>
+
+  <div class="modal-backdrop hidden" id="modal-task" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
+    <div class="modal modal-wide">
+      <div class="modal-header"><div><span class="modal-eyebrow">LEADER WORKSPACE · AI ASSISTED</span><h2 id="task-modal-title">发布今日任务</h2><p>先说一句想做什么，AI 帮你补全为清晰、可执行的任务说明。</p></div><button class="icon-button" data-close="modal-task" aria-label="关闭"><svg><use href="#i-close"></use></svg></button></div>
+      <div class="modal-body">
+        <div class="form-grid two"><label class="field"><span>关联全景目标节点 <b>*</b></span><select id="new-task-milestone"></select></label><label class="field"><span>所属分组</span><select id="new-task-tag"></select></label></div>
+        <label class="field"><span>一句话描述任务 <b>*</b></span><textarea id="new-task-idea" rows="2" placeholder="例如：测一下不同 MOI 条件下长双歧杆菌进入 PDAC 细胞的效率"></textarea><small>不必先写完整 Protocol，把真正想验证的问题说清楚即可。</small></label>
+        <div class="ai-action-row"><button class="button button-ai" id="generate-protocol"><svg><use href="#i-sparkles"></use></svg><span>AI 生成任务草案</span></button><button class="text-button" id="manual-task">或手动填写完整任务</button></div>
+        <div class="ai-stream-panel hidden" id="task-ai-panel"><div class="ai-panel-heading"><span><span class="ai-pulse"></span><b id="task-ai-status">AI 正在组织任务草案</b></span><span class="ai-model-badge" id="task-ai-model">SiliconFlow · Qwen</span></div><textarea id="task-ai-draft" rows="7" readonly placeholder="AI 生成内容将在这里流式出现…"></textarea></div>
+        <div id="new-task-details" class="hidden task-details">
+          <div class="form-divider"><span>确认并微调任务</span></div>
+          <label class="field"><span>任务标题 <b>*</b></span><input id="new-task-title" type="text" maxlength="100"></label>
+          <label class="field"><span>核心科学目的 <b>*</b></span><textarea id="new-task-objective" rows="2"></textarea></label>
+          <label class="field"><span>任务说明 / Protocol <b>*</b></span><textarea id="new-task-protocol" rows="7"></textarea><small>AI 草案仅供协作演示，涉及具体实验参数时请由负责人审核。</small></label>
+          <div class="form-grid four"><label class="field"><span>预设工时</span><input id="new-task-hours" type="number" min="0.5" max="12" step="0.5" value="4"></label><label class="field"><span>难度系数</span><input id="new-task-difficulty" type="number" min="0.5" max="3" step="0.1" value="1"></label><label class="field"><span>参与人数上限</span><input id="new-task-max" type="number" min="1" max="8" step="1" value="2"></label><label class="field"><span>指定成员</span><select id="new-task-assigned"><option value="">不指定，开放认领</option><option>林同学</option><option>陈同学</option><option>周同学</option><option>覃欣月</option><option>余沛妍</option></select></label></div>
+          <fieldset class="member-fieldset"><legend>限制以下成员参与（可选）</legend><div id="excluded-members"><label><input type="checkbox" value="林同学">林同学</label><label><input type="checkbox" value="陈同学">陈同学</label><label><input type="checkbox" value="周同学">周同学</label><label><input type="checkbox" value="覃欣月">覃欣月</label><label><input type="checkbox" value="余沛妍">余沛妍</label></div></fieldset>
+        </div>
+      </div>
+      <div class="modal-footer"><span class="footer-hint"><svg><use href="#i-shield"></use></svg>确认发布后，任务将同步至团队看板</span><div><button class="button button-ghost" data-close="modal-task">取消</button><button class="button button-primary" id="publish-task"><svg><use href="#i-check"></use></svg>确认发布任务</button></div></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-checkin" role="dialog" aria-modal="true" aria-labelledby="checkin-title">
+    <div class="modal modal-wide checkin-modal">
+      <div class="modal-header"><div><span class="modal-eyebrow">10-SECOND CHECKOUT · LAB BOOK</span><h2 id="checkin-title">完工打卡</h2><p id="checkin-subtitle">做完实验已经够累了，剩下的记录交给 AI。</p></div><button class="icon-button" data-close="modal-checkin" aria-label="关闭"><svg><use href="#i-close"></use></svg></button></div>
+      <div class="modal-body">
+        <div class="task-context"><span class="context-icon"><svg><use href="#i-target"></use></svg></span><div><small>这项工作的核心科学目的</small><p id="checkin-objective"></p></div><button class="text-button" id="toggle-protocol">查看 Protocol<svg><use href="#i-chevron"></use></svg></button></div>
+        <div class="protocol-context hidden" id="checkin-protocol"></div>
+        <div class="capture-grid">
+          <div class="capture-card"><div class="capture-title"><span><svg><use href="#i-camera"></use></svg></span><div><strong>结果图片</strong><small>电泳图、显微图或硬件照片</small></div></div><label class="upload-zone" id="upload-zone" for="result-image"><input id="result-image" type="file" accept="image/png,image/jpeg,image/webp"><span id="upload-placeholder"><svg><use href="#i-plus"></use></svg><b>选择一张实验结果图</b><small>JPG / PNG / WebP，最大 5 MB</small></span><img id="image-preview" class="hidden" alt="实验结果预览"></label><button class="text-button remove-image hidden" id="remove-image">移除图片</button></div>
+          <div class="capture-card voice-card"><div class="capture-title"><span class="rose"><svg><use href="#i-mic"></use></svg></span><div><strong>语音或大白话</strong><small>说结果、异常和样本位置就够了</small></div></div><div class="voice-actions"><button class="button button-voice" id="voice-button"><svg><use href="#i-mic"></use></svg><span>开始语音输入</span></button><button class="text-button" id="demo-voice">演示：填入超时记录</button></div><div class="waveform hidden" id="voice-waveform" aria-label="正在聆听"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span id="waveform-label">正在聆听，请自然描述…</span></div></div>
+        </div>
+        <label class="field"><span>随手记录 <b>*</b></span><textarea id="checkin-raw" rows="3" placeholder="例如：1、2 号样本条带清晰；3 号重复了一次。仪器中途报错，多花了 2.5 小时，样本放在 -80°C 冰箱 A2 盒。"></textarea></label>
+        <div class="hours-control"><div><span><svg><use href="#i-clock"></use></svg>实际工时</span><small>预设 <b id="checkin-preset">4</b> h，超时时直接拖动，无需另填申请</small></div><div class="slider-wrap"><input id="checkin-hours" type="range" min="0.5" max="12" step="0.5" value="4"><output id="checkin-hours-value">4.0 <small>h</small></output></div></div>
+        <button class="button button-ai ai-labbook-button" id="generate-labbook"><svg><use href="#i-sparkles"></use></svg><span>AI 合成初版 Lab Book</span><small>结合任务说明与你的随手记录</small></button>
+        <div class="labbook-editor-wrap hidden" id="labbook-editor-wrap"><div class="ai-panel-heading"><span><span class="ai-pulse"></span><b id="labbook-ai-status">AI 正在整理实验记录</b></span><span class="ai-model-badge" id="labbook-ai-model">SiliconFlow · Qwen</span></div><div class="rich-editor" id="labbook-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-label="初版 Lab Book，可编辑"></div><div class="editor-note"><span>可直接修改文字；确认定稿后立即入库，无需等待审批。</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 快速定稿</span></div></div>
+      </div>
+      <div class="modal-footer"><span class="footer-hint"><svg><use href="#i-shield"></use></svg>真实记录比完美措辞更重要</span><div><button class="button button-ghost" data-close="modal-checkin">稍后再写</button><button class="button button-success" id="confirm-labbook" disabled><svg><use href="#i-check"></use></svg>确认定稿并打卡下班</button></div></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop celebration-backdrop hidden" id="modal-celebration" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
+    <div class="celebration-modal"><div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="celebration-eyebrow">LAB BOOK SAVED · 收工夸夸盲盒</span><h2 id="celebration-title">今天也认真推进了科学。</h2><p class="celebration-subtitle">记录已入库，现在把剩下的时间还给自己。</p><div class="meme-frame" id="meme-frame"><img id="meme-image" src="./meme1.jpg" alt="收工鼓励表情包" data-index="0" onerror="handleMemeError(this)"></div><p class="meme-caption" id="meme-caption"></p><div class="meme-actions"><button class="button button-ghost" id="next-meme">下一张</button><button class="button button-ghost" id="random-meme"><svg><use href="#i-refresh"></use></svg>再抽一次</button></div><button class="button button-dark celebration-close" data-close="modal-celebration">收下这波古丽，光速回宿舍 <span>🏃‍♂️</span></button></div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal modal-small"><div class="modal-header"><div><span class="modal-eyebrow">CONNECTION SETTINGS</span><h2 id="settings-title">AI 与数据连接</h2><p>数据库开箱即用；粘贴自己的 AI Key 即可直连模型。</p></div><button class="icon-button" data-close="modal-settings" aria-label="关闭"><svg><use href="#i-close"></use></svg></button></div><div class="modal-body"><div class="connection-card"><span class="sync-dot"></span><div><strong>Supabase PostgreSQL</strong><p>连接状态会显示在页面右上角；未初始化时自动使用本地数据。</p></div><button class="text-button" id="retry-cloud">重新连接</button></div><label class="field"><span>AI API URL</span><input id="setting-api-url" type="url"></label><label class="field"><span>Model</span><input id="setting-model" type="text"></label><label class="field"><span>API Key</span><input id="setting-api-key" type="password" autocomplete="off" placeholder="粘贴 SiliconFlow API Key，仅保存在当前浏览器"><small>当前采用浏览器直连。公开部署时 Key 对访客可见，请设置额度并及时轮换。</small></label><button class="text-button" id="reset-ai-config">恢复默认 SiliconFlow 配置</button></div><div class="modal-footer"><span></span><div><button class="button button-ghost" data-close="modal-settings">取消</button><button class="button button-primary" id="save-settings">保存配置</button></div></div></div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="modal-reject" role="dialog" aria-modal="true" aria-labelledby="reject-title"><div class="modal modal-small"><div class="modal-header"><div><span class="modal-eyebrow">REVIEW & IMPROVE</span><h2 id="reject-title">打回补充</h2><p>指出具体缺漏，成员修正后可以重新定稿入库。</p></div><button class="icon-button" data-close="modal-reject" aria-label="关闭"><svg><use href="#i-close"></use></svg></button></div><div class="modal-body"><label class="field"><span>需要补充的内容 <b>*</b></span><textarea id="reject-comment" rows="4" placeholder="例如：请补充阴性对照图片，并说明 3 号样本重复实验的原因。"></textarea></label></div><div class="modal-footer"><span class="footer-hint">打回后对应贡献分将暂时撤回</span><div><button class="button button-ghost" data-close="modal-reject">取消</button><button class="button button-danger" id="confirm-reject"><svg><use href="#i-undo"></use></svg>确认打回</button></div></div></div></div>
+
+  <div class="modal-backdrop hidden" id="modal-tag" role="dialog" aria-modal="true" aria-labelledby="tag-title"><div class="modal modal-small"><div class="modal-header"><div><span class="modal-eyebrow">CUSTOM COLLECTION</span><h2 id="tag-title">新增分组标签</h2><p>为跨组联调或临时工作创建一个轻量分类。</p></div><button class="icon-button" data-close="modal-tag" aria-label="关闭"><svg><use href="#i-close"></use></svg></button></div><div class="modal-body"><label class="field"><span>标签名称 <b>*</b></span><input id="new-tag-name" type="text" maxlength="20" placeholder="例如：跨组联调"></label></div><div class="modal-footer"><span></span><div><button class="button button-ghost" data-close="modal-tag">取消</button><button class="button button-primary" id="confirm-tag">创建标签</button></div></div></div></div>
+
+  <div class="modal-backdrop hidden" id="modal-detail" role="dialog" aria-modal="true" aria-labelledby="detail-title"><div class="modal modal-medium"><div class="modal-header"><div><span class="modal-eyebrow" id="detail-eyebrow">TASK DETAIL</span><h2 id="detail-title">任务详情</h2><p id="detail-objective"></p></div><button class="icon-button" data-close="modal-detail" aria-label="关闭"><svg><use href="#i-close"></use></svg></button></div><div class="modal-body" id="detail-body"></div><div class="modal-footer"><span class="footer-hint" id="detail-updated"></span><button class="button button-dark" data-close="modal-detail">看完了</button></div></div></div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <div class="heat-tooltip hidden" id="heat-tooltip"></div>
+</body>
+</html>
