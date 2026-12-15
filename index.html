@@ -59,7 +59,7 @@
             <g class="bat-object" transform="translate(75 22) scale(1.5)"><use href="#i-xbat" fill="url(#bat-glass)" stroke="url(#bat-edge)" stroke-width="1.2" filter="url(#bat-shadow)"/><use href="#i-xbat" fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".35" transform="translate(1 -1)"/></g>
             <g class="scene-data"><text x="75" y="68">LOW O₂</text><text x="448" y="265">GAL8 / MHC</text><path d="M111 75h48M430 245h55"/><circle cx="165" cy="75" r="2"/><circle cx="424" cy="245" r="2"/></g>
           </svg>
-          <div class="scene-readout"><span>X-BAT / LIVE SPECIMEN</span><strong id="oxygen-readout">06.24<small>ppm O₂</small></strong><i></i><small id="scene-interaction-hint">拖动旋转 · 点击唤醒蝙蝠群</small></div>
+          <div class="scene-readout"><span>X-BAT / LIVE SPECIMEN</span><strong id="oxygen-readout">06.24<small>ppm O₂</small></strong><i></i><small id="scene-interaction-hint">拖动旋转 · 点击触发 X-BAT 飞行信号</small></div>
         </div>
         <div class="login-proof"><span>12 项半程项目任务</span><i></i><span>5 个赛季阶段</span><i></i><span>2 条真实 AI 工作流</span></div>
       </section>
@@ -83,7 +83,7 @@
   <div class="entry-loader hidden" id="entry-loader" role="status" aria-live="polite">
     <div class="loader-aurora"></div>
     <div class="loader-card">
-      <div class="loader-visual" aria-hidden="true"><div class="loader-grid"></div><svg viewBox="0 0 300 180"><path class="loader-flight-path" d="M15 132C82 24 198 30 283 55"/><g class="loader-bat"><use href="#i-xbat" transform="scale(.32)"/></g><circle class="loader-point p1" cx="62" cy="92" r="3"/><circle class="loader-point p2" cx="178" cy="52" r="3"/><circle class="loader-point p3" cx="260" cy="51" r="3"/></svg><span class="loader-coordinate">XBT / FLIGHT PATH 07</span></div>
+      <div class="loader-visual" aria-hidden="true"><div class="loader-grid"></div><svg viewBox="0 0 300 180"><path class="loader-flight-path" d="M15 132C82 24 198 30 283 55"/><g class="loader-bat"><g class="loader-wing-flap"><use href="#i-xbat" transform="scale(.32)"/></g><ellipse class="loader-bat-body" cx="48" cy="29" rx="4.5" ry="12"/></g><circle class="loader-point p1" cx="62" cy="92" r="3"/><circle class="loader-point p2" cx="178" cy="52" r="3"/><circle class="loader-point p3" cx="260" cy="51" r="3"/></svg><span class="loader-coordinate">XBT / FLIGHT PATH 07</span></div>
       <span class="modal-eyebrow">X-BAT · WORKSPACE INITIALIZING</span><h2 id="loading-message">正在校准低氧航线</h2><p id="loading-detail">连接 X-BAT 项目上下文与今日任务</p>
       <div class="loading-track"><i id="loading-fill"></i></div><div class="loading-readout"><span>ALIGNING RESEARCH GRAPH</span><strong id="loading-percent">0%</strong></div>
       <div class="loading-nodes"><span class="active">低氧航线</span><span>Gal8 节点</span><span>记录同步</span><span>准备就绪</span></div>

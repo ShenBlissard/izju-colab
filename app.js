@@ -175,10 +175,12 @@ let loginParticles = [];
 let threeGeneration = 0;
 let threeState = null;
 let workspaceEntered = false;
+let progressAnimating = false;
 let focusProgress = 0.08;
 let focusLastFrame = 0;
 let focusBurstAt = 0;
 let cardObserver = null;
+let cardScrollFrame = null;
 let atlasLevel = 0;
 let atlasZoom = 1;
 let atlasPan = { x: 0, y: 0 };
@@ -218,7 +220,7 @@ function normalizePersonName(name = "") {
   return `${[...name][0]}同学`;
 }
 function normalizeTask(task) {
-  return {
+  const normalized = {
     id: task.id || `LOCAL-${Date.now()}`,
     title: task.title || "未命名任务",
     tag: task.tag || defaultTags[1],
@@ -243,6 +245,8 @@ function normalizeTask(task) {
     createdAt: task.createdAt || nowISO(),
     updatedAt: task.updatedAt || nowISO()
   };
+  if (normalized.status === "open" && !normalized.rejectedComment && normalized.participants.length >= normalized.maxParticipants) normalized.status = "progress";
+  return normalized;
 }
 function taskFromRow(row) {
   return normalizeTask({
@@ -323,6 +327,11 @@ function switchView(view) {
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (view === "roadmap") renderLabBooks();
   if (view === "analytics") renderAnalytics();
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const activeView = $(`#view-${view}`);
+    activeView.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" });
+    Array.from(activeView.children).forEach((child, index) => child.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 440, delay: index * 65, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+  }
 }
 function setRole(role, notify = true) {
   currentRole = role;
@@ -425,6 +434,7 @@ function renderStats() {
   $("#stat-active").textContent = state.tasks.filter((task) => task.status === "progress").length;
   $("#stat-done").textContent = state.tasks.filter((task) => task.status === "done" && task.labBook).length;
   const progress = milestoneProgress("m4");
+  if (progressAnimating) return;
   $("#hero-progress-value").innerHTML = `${progress}<span>%</span>`;
   const ring = $("#hero-progress-ring");
   if (!workspaceEntered) {
@@ -1138,7 +1148,7 @@ function atlasNodeHTML(node, index) {
     const lines = atlasTextLines(node.title, 18);
     content = `<text class="node-overline" x="14" y="15">${escapeHTML(node.id)} · ${node.statusLabel}</text><text class="node-title" x="14" y="33">${escapeHTML(lines[0])}</text>${lines[1] ? `<text class="node-title" x="14" y="47">${escapeHTML(lines[1])}</text>` : ""}<text class="node-subtitle" x="14" y="${node.h - 9}">${escapeHTML(node.subtitle)}</text><circle class="node-status-dot" cx="${node.w - 15}" cy="14" r="4" fill="${node.status === "done" ? "#65a188" : node.rejected ? "#d16a77" : "#6e96b0"}"/>`;
   }
-  const classes = ["map-node", node.type, node.status || "", node.rejected ? "rejected" : "", selected ? "selected" : "", "map-node-enter"].filter(Boolean).join(" ");
+  const classes = ["map-node", node.type, node.status || "", node.rejected ? "rejected" : "", selected ? "selected" : ""].filter(Boolean).join(" ");
   return `<g class="${classes}" transform="translate(${node.x} ${node.y})" role="button" tabindex="0" data-atlas-type="${node.type}" data-atlas-id="${escapeHTML(node.id)}" aria-label="${escapeHTML(node.aria || node.title)}" style="animation-delay:${Math.min(index * 24, 240)}ms"><rect width="${node.w}" height="${node.h}" rx="${node.type === "root" ? 18 : 13}"/>${content}</g>`;
 }
 function buildAtlasLayout() {
@@ -1274,7 +1284,7 @@ function renderAtlasMinimap() {
 function renderAtlasMap(fit = false) {
   if (!$("#atlas-viewport")) return;
   atlasWorld = buildAtlasLayout();
-  $("#atlas-viewport").innerHTML = atlasWorld.nodes.map(atlasNodeHTML).join("");
+  const nodesHTML = atlasWorld.nodes.map(atlasNodeHTML).join("");
   const edges = [];
   const nodesById = new Map(atlasWorld.nodes.map((node) => [`${node.type}:${node.id}`, node]));
   atlasWorld.nodes.forEach((node) => {
@@ -1292,7 +1302,7 @@ function renderAtlasMap(fit = false) {
       if (parent) edges.push(atlasEdge(parent, node));
     }
   });
-  $("#atlas-viewport").innerHTML = edges.join("") + $("#atlas-viewport").innerHTML;
+  $("#atlas-viewport").innerHTML = edges.join("") + nodesHTML;
   const visibleTasks = (currentMilestone === "all" ? state.tasks : state.tasks.filter((task) => task.milestone === currentMilestone)).filter(atlasTaskMatches);
   $("#atlas-match-count").textContent = `${visibleTasks.length} 项任务 · ${visibleTasks.filter((task) => task.labBook).length} 篇 Lab Book`;
   $("#atlas-level-label").textContent = ["赛季总览", "科学目标", "具体任务"][atlasLevel];
@@ -1315,7 +1325,7 @@ function animateAtlasView(targetPan, targetZoom, immediate = false) {
   const startZoom = atlasZoom;
   const start = performance.now();
   function frame(now) {
-    const progress = clamp((now - start) / 320, 0, 1);
+    const progress = clamp((now - start) / 240, 0, 1);
     const eased = 1 - Math.pow(1 - progress, 3);
     atlasPan = { x: startPan.x + (targetPan.x - startPan.x) * eased, y: startPan.y + (targetPan.y - startPan.y) * eased };
     atlasZoom = startZoom + (targetZoom - startZoom) * eased;
@@ -1771,10 +1781,27 @@ function renderMeme() {
   $("#meme-frame").innerHTML = `<img id="meme-image" src="${meme.src}" alt="收工鼓励表情包" data-index="${memeIndex}" onerror="handleMemeError(this)">`;
   $("#meme-caption").textContent = meme.caption;
 }
+function launchConfetti() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  $$(".confetti i").forEach((piece, index) => {
+    piece.getAnimations().forEach((animation) => animation.cancel());
+    const direction = index % 2 === 0 ? -1 : 1;
+    const x = direction * (55 + Math.random() * 170);
+    const y = 230 + Math.random() * 180;
+    const rotation = (Math.random() - 0.5) * 850;
+    piece.style.left = `${47 + (Math.random() - 0.5) * 12}%`;
+    piece.animate([
+      { transform: "translate(0, -30px) rotate(0deg)", opacity: 0 },
+      { transform: `translate(${x * 0.35}px, 65px) rotate(${rotation * 0.3}deg)`, opacity: 0.9, offset: 0.2 },
+      { transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`, opacity: 0 }
+    ], { duration: 1700 + Math.random() * 700, delay: index * 35, easing: "cubic-bezier(.18,.65,.35,1)", fill: "forwards" });
+  });
+}
 function openCelebration() {
   memeIndex = Math.floor(Math.random() * memes.length);
   renderMeme();
   openModal("modal-celebration");
+  setTimeout(launchConfetti, 90);
 }
 function openSettings() {
   const config = getAIConfig();
@@ -1976,30 +2003,31 @@ function stopLogin3D() {
   threeGeneration += 1;
   $("#login-screen")?.classList.remove("three-ready");
   if (!threeState) return;
-  cancelAnimationFrame(threeState.frame);
-  threeState.abort.abort();
-  threeState.renderer.dispose();
-  threeState.environment.dispose();
-  threeState.geometry.dispose();
-  threeState.bodyGeometry.dispose();
-  threeState.glassMaterial.dispose();
-  threeState.wireMaterial.dispose();
-  threeState.bodyMaterial.dispose();
+  const state = threeState;
   threeState = null;
+  cancelAnimationFrame(state.frame);
+  state.abort.abort();
+  state.scene.traverse((object) => {
+    object.geometry?.dispose?.();
+    if (Array.isArray(object.material)) object.material.forEach((material) => material.dispose?.());
+    else object.material?.dispose?.();
+  });
+  state.environment.dispose();
+  state.renderer.dispose();
 }
 function triggerFlockBurst() {
-  if (threeState) threeState.burstStart = threeState.elapsed;
+  if (threeState) threeState.flightStart = threeState.elapsed;
   const art = $("#login-art");
   art?.classList.remove("flock-fallback");
   requestAnimationFrame(() => art?.classList.add("flock-fallback"));
   const readout = $("#oxygen-readout");
   const hint = $("#scene-interaction-hint");
   if (readout) readout.innerHTML = `02.18<small>ppm O₂</small>`;
-  if (hint) hint.textContent = "低氧信号触发 · X-BAT 群飞响应";
+  if (hint) hint.textContent = "低氧引导 · 对接 · 信号接力 · 归档";
   clearTimeout(triggerFlockBurst.timer);
   triggerFlockBurst.timer = setTimeout(() => {
     if (readout) readout.innerHTML = `06.24<small>ppm O₂</small>`;
-    if (hint) hint.textContent = "拖动旋转 · 点击唤醒蝙蝠群";
+    if (hint) hint.textContent = "拖动旋转 · 点击触发 X-BAT 飞行信号";
     art?.classList.remove("flock-fallback");
   }, 2400);
 }
@@ -2012,7 +2040,7 @@ async function initLogin3D() {
     const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
     if (generation !== threeGeneration || $("#login-screen").classList.contains("hidden")) return;
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -2031,60 +2059,96 @@ async function initLogin3D() {
     const fillLight = new THREE.PointLight(0xc4b9dc, 18, 20);
     fillLight.position.set(0, -3, 4);
     scene.add(fillLight);
-    const shape = new THREE.Shape();
-    shape.moveTo(150, 62);
-    shape.bezierCurveTo(120, 20, 72, 20, 24, 42);
-    shape.bezierCurveTo(51, 61, 51, 87, 20, 116);
-    shape.bezierCurveTo(63, 107, 89, 119, 106, 149);
-    shape.bezierCurveTo(119, 122, 132, 109, 150, 105);
-    shape.bezierCurveTo(168, 109, 181, 122, 194, 149);
-    shape.bezierCurveTo(211, 119, 237, 107, 280, 116);
-    shape.bezierCurveTo(249, 87, 249, 61, 276, 42);
-    shape.bezierCurveTo(228, 20, 180, 20, 150, 62);
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 20, steps: 1, bevelEnabled: true, bevelSegments: 4, bevelSize: 2.8, bevelThickness: 3.4, curveSegments: 18 });
-    geometry.center();
-    geometry.scale(0.012, 0.012, 0.012);
-    const glassMaterial = new THREE.MeshPhysicalMaterial({ color: 0xaec4d7, metalness: 0.08, roughness: 0.1, transmission: 0.84, thickness: 1.35, ior: 1.46, transparent: true, opacity: 0.9, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.35, side: THREE.DoubleSide });
-    const wireMaterial = new THREE.MeshBasicMaterial({ color: 0x5c7c99, wireframe: true, transparent: true, opacity: 0.2 });
-    const count = 30;
-    const bodyGeometry = new THREE.SphereGeometry(1, 24, 18);
-    bodyGeometry.scale(0.22, 0.62, 0.24);
-    const bodyMaterial = new THREE.MeshPhysicalMaterial({ color: 0x7795ae, metalness: 0.18, roughness: 0.2, transmission: 0.28, thickness: 0.6, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.3 });
-    const glass = new THREE.InstancedMesh(geometry, glassMaterial, count);
-    const wire = new THREE.InstancedMesh(geometry, wireMaterial, count);
-    const body = new THREE.InstancedMesh(bodyGeometry, bodyMaterial, count);
-    glass.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    wire.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    body.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    const wingMaterial = new THREE.MeshPhysicalMaterial({ color: 0xa8bfd3, metalness: 0.06, roughness: 0.2, transmission: 0.72, thickness: 0.5, ior: 1.43, transparent: true, opacity: 0.88, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.2, side: THREE.DoubleSide });
+    const bodyMaterial = new THREE.MeshPhysicalMaterial({ color: 0x68869f, metalness: 0.2, roughness: 0.24, transmission: 0.18, thickness: 0.65, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.25 });
+    const boneMaterial = new THREE.LineBasicMaterial({ color: 0x5c7c97, transparent: true, opacity: 0.45 });
+    function createWing(side) {
+      const wing = new THREE.Group();
+      const shape = new THREE.Shape();
+      shape.moveTo(0, 0.2);
+      shape.bezierCurveTo(side * 0.45, 0.72, side * 1.2, 1.05, side * 2.05, 0.88);
+      shape.bezierCurveTo(side * 2.45, 0.8, side * 2.7, 0.52, side * 2.85, 0.2);
+      shape.bezierCurveTo(side * 2.25, 0.36, side * 2.08, 0.02, side * 1.82, -0.14);
+      shape.bezierCurveTo(side * 1.48, 0.08, side * 1.25, -0.27, side * 1.02, -0.45);
+      shape.bezierCurveTo(side * 0.7, -0.16, side * 0.4, -0.28, 0, -0.18);
+      shape.closePath();
+      const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.055, steps: 1, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.018, bevelThickness: 0.018, curveSegments: 20 });
+      const membrane = new THREE.Mesh(geometry, wingMaterial);
+      wing.add(membrane);
+      [[2.7, 0.3], [1.82, -0.12], [1.02, -0.42]].forEach(([x, y]) => {
+        const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.15, 0.055), new THREE.Vector3(side * x * 0.48, y + 0.32, 0.07), new THREE.Vector3(side * x, y, 0.055)]);
+        wing.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(18)), boneMaterial));
+      });
+      return wing;
+    }
+    function createBatModel() {
+      const bat = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.055, -0.58), new THREE.Vector2(0.15, -0.42), new THREE.Vector2(0.23, -0.12), new THREE.Vector2(0.22, 0.2), new THREE.Vector2(0.15, 0.43), new THREE.Vector2(0.065, 0.52)], 28), bodyMaterial);
+      body.position.set(0, -0.06, 0.14);
+      bat.add(body);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.245, 22, 16), bodyMaterial);
+      head.position.set(0, 0.59, 0.17);
+      head.scale.set(1, 0.85, 0.85);
+      bat.add(head);
+      [-1, 1].forEach((side) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 16), bodyMaterial);
+        ear.position.set(side * 0.135, 0.84, 0.16);
+        ear.rotation.z = side * -0.16;
+        bat.add(ear);
+      });
+      const leftWing = createWing(-1);
+      leftWing.name = "leftWing";
+      leftWing.position.y = 0.22;
+      const rightWing = createWing(1);
+      rightWing.name = "rightWing";
+      rightWing.position.y = 0.22;
+      bat.add(leftWing, rightWing);
+      bat.userData = { leftWing, rightWing };
+      return bat;
+    }
     const flock = new THREE.Group();
-    flock.add(glass, body, wire);
     scene.add(flock);
-    const ringMaterial = new THREE.MeshBasicMaterial({ color: 0x7a94ac, transparent: true, opacity: 0.16 });
-    const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.006, 6, 180), ringMaterial);
+    const bats = [];
+    for (let index = 0; index < 5; index += 1) {
+      let model = createBatModel();
+      if (index > 0) {
+        model = model.clone(true);
+        model.userData = { leftWing: model.getObjectByName("leftWing"), rightWing: model.getObjectByName("rightWing") };
+      }
+      const angle = index * 2.25;
+      const scale = index === 0 ? 0.74 : 0.12 + index * 0.025;
+      model.scale.setScalar(scale);
+      const base = index === 0 ? new THREE.Vector3(0, 0, 0.65) : new THREE.Vector3(Math.cos(angle) * (1.6 + index * 0.18), Math.sin(angle) * 1.15, -0.5 - index * 0.2);
+      model.position.copy(base);
+      model.rotation.set(-0.16, 0.35, index * 0.1);
+      flock.add(model);
+      bats.push({ model, base, phase: index * 1.27, scale, index });
+    }
+    const ringMaterial = new THREE.MeshBasicMaterial({ color: 0x7a94ac, transparent: true, opacity: 0.13 });
+    const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.005, 6, 140), ringMaterial);
     ringA.rotation.set(1.1, 0.15, -0.2);
     scene.add(ringA);
-    const ringB = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.004, 6, 180), ringMaterial);
+    const ringB = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.004, 6, 140), ringMaterial);
     ringB.rotation.set(0.35, 1.0, 0.4);
     scene.add(ringB);
-    const particlePositions = new Float32Array(150 * 3);
-    for (let index = 0; index < 150; index += 1) {
+    const beacons = Array.from({ length: 4 }, (_, index) => {
+      const beacon = new THREE.Mesh(new THREE.TorusGeometry(0.12 + index * 0.025, 0.008, 6, 40), new THREE.MeshBasicMaterial({ color: 0x628eaf, transparent: true, opacity: 0.12 }));
+      beacon.position.set(1.5 + index * 0.45, 0.6 + Math.sin(index) * 0.35, -0.2 + index * 0.18);
+      scene.add(beacon);
+      return beacon;
+    });
+    const particlePositions = new Float32Array(80 * 3);
+    for (let index = 0; index < 80; index += 1) {
       particlePositions[index * 3] = (Math.random() - 0.5) * 8;
       particlePositions[index * 3 + 1] = (Math.random() - 0.5) * 5;
       particlePositions[index * 3 + 2] = (Math.random() - 0.5) * 4;
     }
     const particleGeometry = new THREE.BufferGeometry();
     particleGeometry.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
-    const particles = new THREE.Points(particleGeometry, new THREE.PointsMaterial({ color: 0x6b87a1, size: 0.018, transparent: true, opacity: 0.38 }));
+    const particles = new THREE.Points(particleGeometry, new THREE.PointsMaterial({ color: 0x6b87a1, size: 0.018, transparent: true, opacity: 0.3 }));
     scene.add(particles);
-    const bats = Array.from({ length: count }, (_, index) => {
-      const angle = index * 2.39996;
-      const radius = index === 0 ? 0 : 1.1 + Math.random() * 1.5;
-      const base = index === 0 ? new THREE.Vector3(0, 0, 0.7) : new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius * 0.62, (Math.random() - 0.5) * 1.8);
-      return { base, phase: Math.random() * Math.PI * 2, scale: index === 0 ? 1.05 : 0.15 + Math.random() * 0.23, direction: base.clone().normalize().add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.3, Math.random() * 0.6)).normalize(), speed: 0.7 + Math.random() * 0.7 };
-    });
     const abort = new AbortController();
-    threeState = { renderer, scene, camera, flock, bats, ringA, ringB, particles, glass, wire, body, geometry, bodyGeometry, glassMaterial, wireMaterial, bodyMaterial, environment, abort, frame: 0, elapsed: 0, burstStart: -100, rotationX: -0.2, rotationY: 0.42, targetX: -0.2, targetY: 0.42 };
-    const dummy = new THREE.Object3D();
+    threeState = { renderer, scene, camera, flock, bats, ringA, ringB, particles, beacons, environment, abort, frame: 0, elapsed: 0, flightStart: -100, rotationX: -0.16, rotationY: 0.35, targetX: -0.16, targetY: 0.35, lastFrame: 0 };
     const art = $("#login-art");
     let drag = null;
     art.addEventListener("pointerdown", (event) => {
@@ -2115,8 +2179,8 @@ async function initLogin3D() {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      flock.position.x = width > 900 ? -1.6 : 0;
-      flock.position.y = width > 900 ? 0.1 : 1.4;
+      flock.position.x = width > 900 ? -0.85 : 0;
+      flock.position.y = width > 900 ? -0.55 : 1.4;
       ringA.position.copy(flock.position);
       ringB.position.copy(flock.position);
     };
@@ -2127,36 +2191,45 @@ async function initLogin3D() {
       if (!threeState) return;
       const state = threeState;
       state.elapsed = time * 0.001;
+      if (document.hidden || (state.lastFrame && time - state.lastFrame < 25)) {
+        state.frame = requestAnimationFrame(animate);
+        return;
+      }
+      state.lastFrame = time;
       const elapsed = state.elapsed;
-      const burstTime = elapsed - state.burstStart;
-      state.rotationX += (state.targetX - state.rotationX) * 0.065;
-      state.rotationY += (state.targetY - state.rotationY) * 0.065;
+      const flightTime = elapsed - state.flightStart;
+      const flying = flightTime >= 0 && flightTime < 3.6;
+      const flightProgress = flying ? clamp(flightTime / 3.6, 0, 1) : 0;
+      state.rotationX += (state.targetX - state.rotationX) * 0.07;
+      state.rotationY += (state.targetY - state.rotationY) * 0.07;
       flock.rotation.x = state.rotationX;
       flock.rotation.y = state.rotationY;
-      ringA.rotation.z += 0.0014;
-      ringB.rotation.z -= 0.001;
-      particles.rotation.y = elapsed * 0.012;
-      bats.forEach((bat, index) => {
-        const floatY = Math.sin(elapsed * 1.2 + bat.phase) * 0.1;
-        const floatX = Math.cos(elapsed * 0.8 + bat.phase) * 0.06;
-        let burst = 0;
-        if (burstTime >= 0 && burstTime < 4.2) {
-          burst = burstTime < 1.1 ? 1 - Math.pow(1 - burstTime / 1.1, 3) : Math.max(0, 1 - (burstTime - 1.1) / 3.1);
+      ringA.rotation.z += 0.0018;
+      ringB.rotation.z -= 0.0012;
+      particles.rotation.y = elapsed * 0.014;
+      bats.forEach((bat) => {
+        const { model, base, phase, index } = bat;
+        if (index === 0 && flying) {
+          const arc = Math.sin(flightProgress * Math.PI);
+          const lift = Math.sin(flightProgress * Math.PI * 2) * 0.16;
+          model.position.set(base.x + arc * 3.25, base.y + arc * 1.25 + lift, base.z + arc * 1.35);
+          model.rotation.y = 0.35 + arc * 0.85;
+          model.rotation.z = -arc * 0.12;
+        } else {
+          model.position.set(base.x + Math.cos(elapsed * 0.65 + phase) * 0.05, base.y + Math.sin(elapsed * 0.9 + phase) * 0.09, base.z);
         }
-        dummy.position.set(bat.base.x + floatX + bat.direction.x * burst * 4.5 * bat.speed, bat.base.y + floatY + bat.direction.y * burst * 3.3 * bat.speed, bat.base.z + bat.direction.z * burst * 2.4);
-        dummy.rotation.set(Math.sin(elapsed + bat.phase) * 0.18, Math.sin(elapsed * 0.5 + bat.phase) * 0.35, index === 0 ? 0 : Math.sin(elapsed * 1.3 + bat.phase) * 0.4 + burst * bat.direction.x);
-        const flap = 1 + Math.sin(elapsed * 5.5 + bat.phase) * (index === 0 ? 0.025 : 0.1);
-        dummy.scale.set(bat.scale * flap, bat.scale * (1 + burst * 0.18), bat.scale);
-        dummy.updateMatrix();
-        glass.setMatrixAt(index, dummy.matrix);
-        wire.setMatrixAt(index, dummy.matrix);
-        dummy.position.z += 0.16 * bat.scale;
-        dummy.updateMatrix();
-        body.setMatrixAt(index, dummy.matrix);
+        const flap = Math.sin(elapsed * (index === 0 && flying ? 13 : 3.4) + phase) * (index === 0 && flying ? 0.52 : 0.13);
+        model.userData.leftWing.rotation.z = -0.08 - flap;
+        model.userData.rightWing.rotation.z = 0.08 + flap;
+        model.userData.leftWing.rotation.x = Math.sin(elapsed * 2 + phase) * 0.08;
+        model.userData.rightWing.rotation.x = -Math.sin(elapsed * 2 + phase) * 0.08;
       });
-      glass.instanceMatrix.needsUpdate = true;
-      wire.instanceMatrix.needsUpdate = true;
-      body.instanceMatrix.needsUpdate = true;
+      beacons.forEach((beacon, index) => {
+        const pulse = flying ? Math.max(0, 1 - Math.abs(flightProgress * 4 - index - 0.5) * 2.2) : 0;
+        beacon.material.opacity = 0.1 + pulse * 0.65;
+        beacon.scale.setScalar(1 + pulse * 0.75);
+        beacon.rotation.z += 0.008;
+      });
       renderer.render(scene, camera);
       state.frame = requestAnimationFrame(animate);
     };
@@ -2184,19 +2257,19 @@ uniform vec2 u_mouse;
 uniform float u_time;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
 float noise(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);}
-float fbm(vec2 p){float value=0.0;float amplitude=0.5;mat2 rotation=mat2(0.8,-0.6,0.6,0.8);for(int i=0;i<5;i++){value+=amplitude*noise(p);p=rotation*p*2.03+vec2(4.2,1.7);amplitude*=0.5;}return value;}
+float fbm(vec2 p){float value=0.0;float amplitude=0.5;mat2 rotation=mat2(0.8,-0.6,0.6,0.8);for(int i=0;i<4;i++){value+=amplitude*noise(p);p=rotation*p*2.03+vec2(4.2,1.7);amplitude*=0.5;}return value;}
 void main(){
   vec2 frag=gl_FragCoord.xy/u_resolution.xy;
   float aspect=u_resolution.x/u_resolution.y;
   vec2 uv=(frag-0.5)*vec2(aspect,1.0);
   vec2 mouse=(u_mouse-0.5)*vec2(aspect,1.0);
-  float time=u_time*0.065;
+  float time=u_time*0.12;
   float mouseDistance=length(uv-mouse);
   float lens=exp(-mouseDistance*3.4);
   vec2 direction=normalize(uv-mouse+vec2(0.0001));
   vec2 p=uv*1.25+direction*sin(mouseDistance*12.0-u_time*1.2)*0.055*lens;
-  float first=fbm(p+vec2(time,-time*0.6));
-  float second=fbm(p*2.1+vec2(first*1.8,-first*1.3)+vec2(-time*0.45,time*0.3));
+  float first=fbm(p*1.05+vec2(time*1.25,-time*0.85));
+  float second=fbm(p*2.1+vec2(first*1.8,-first*1.3)+vec2(-time*0.65,time*0.5));
   float ribbon=0.5+0.5*sin(uv.x*2.2+first*5.0+second*2.0+time*0.7);
   vec3 pearl=vec3(0.935,0.953,0.968);
   vec3 blue=vec3(0.61,0.72,0.84);
@@ -2256,7 +2329,7 @@ void main(){
   window.addEventListener("pointermove", loginPointerHandler, { passive: true });
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const resize = () => {
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.6);
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
     canvas.width = Math.round(window.innerWidth * ratio);
     canvas.height = Math.round(window.innerHeight * ratio);
     canvas.style.width = `${window.innerWidth}px`;
@@ -2266,13 +2339,21 @@ void main(){
   resize();
   loginResizeHandler = resize;
   window.addEventListener("resize", resize, { passive: true });
+  let lastDraw = 0;
   const draw = (time) => {
-    mouse.x += (mouse.targetX - mouse.x) * 0.065;
-    mouse.y += (mouse.targetY - mouse.y) * 0.065;
-    gl.uniform2f(resolutionUniform, canvas.width, canvas.height);
-    gl.uniform2f(mouseUniform, mouse.x, mouse.y);
-    gl.uniform1f(timeUniform, time * 0.001);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (time - lastDraw < 33) {
+      if (!reduced && !$("#login-screen").classList.contains("hidden")) loginAnimationFrame = requestAnimationFrame(draw);
+      return;
+    }
+    lastDraw = time;
+    if (!document.hidden) {
+      mouse.x += (mouse.targetX - mouse.x) * 0.065;
+      mouse.y += (mouse.targetY - mouse.y) * 0.065;
+      gl.uniform2f(resolutionUniform, canvas.width, canvas.height);
+      gl.uniform2f(mouseUniform, mouse.x, mouse.y);
+      gl.uniform1f(timeUniform, time * 0.001);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     if (!reduced && !$("#login-screen").classList.contains("hidden")) loginAnimationFrame = requestAnimationFrame(draw);
   };
   loginAnimationFrame = requestAnimationFrame(draw);
@@ -2398,7 +2479,7 @@ function showLogin() {
   $("#login-screen").classList.remove("hidden", "leaving");
   document.body.classList.add("login-open");
   startLoginCanvas();
-  initLogin3D();
+  if (window.innerWidth > 820) initLogin3D();
 }
 function initializeLogin() {
   let session = null;
@@ -2414,7 +2495,7 @@ function initializeLogin() {
     updateLoginSelection();
     document.body.classList.add("login-open");
     startLoginCanvas();
-    initLogin3D();
+    if (window.innerWidth > 820) initLogin3D();
   }
 }
 function initializeMicroInteractions() {
@@ -2455,13 +2536,34 @@ function initializeMicroInteractions() {
 function animateProgressRing() {
   workspaceEntered = true;
   const ring = $("#hero-progress-ring");
+  const target = milestoneProgress("m4");
+  if (animateProgressRing.frame) cancelAnimationFrame(animateProgressRing.frame);
+  progressAnimating = true;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    progressAnimating = false;
+    renderStats();
+    return;
+  }
   ring.style.transition = "none";
-  ring.style.strokeDashoffset = "408.41";
-  requestAnimationFrame(() => requestAnimationFrame(renderStats));
+  const start = performance.now();
+  function frame(now) {
+    const progress = clamp((now - start) / 1450, 0, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const value = Math.round(target * eased);
+    ring.style.strokeDashoffset = String(408.41 * (1 - (target * eased) / 100));
+    $("#hero-progress-value").innerHTML = `${value}<span>%</span>`;
+    if (progress < 1) animateProgressRing.frame = requestAnimationFrame(frame);
+    else {
+      progressAnimating = false;
+      animateProgressRing.frame = null;
+      renderStats();
+    }
+  }
+  animateProgressRing.frame = requestAnimationFrame(frame);
 }
 function triggerFocusSignal() {
   const visual = $(".focus-visual");
-  if (!visual) return;
+  if (!visual || window.innerWidth <= 820) return;
   focusBurstAt = performance.now();
   focusProgress = 0.02;
   visual.classList.remove("signal-active");
@@ -2486,6 +2588,11 @@ function initializeFocusBat() {
   const bat = $(".focus-bat");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function frame(time) {
+    if (document.hidden || currentView !== "board") {
+      focusLastFrame = time;
+      requestAnimationFrame(frame);
+      return;
+    }
     const delta = focusLastFrame ? Math.min(50, time - focusLastFrame) : 16;
     focusLastFrame = time;
     const bursting = time - focusBurstAt < 2200;
@@ -2497,7 +2604,10 @@ function initializeFocusBat() {
     const dx = 2 * one * 91 + 2 * t * 119;
     const dy = 2 * one * -120 + 2 * t * 58;
     const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-    bat.setAttribute("transform", `translate(${x} ${y}) rotate(${angle})`);
+    const flap = bursting ? Math.sin(time * 0.018) * 0.18 : Math.sin(time * 0.004) * 0.04;
+    bat.setAttribute("transform", `translate(${x} ${y}) rotate(${angle}) scale(${1 + flap} ${1 - flap * 0.45})`);
+    bat.style.stroke = bursting ? "#2e6f9b" : "";
+    bat.style.filter = bursting ? "drop-shadow(0 0 7px rgba(66,126,166,.3))" : "";
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -2519,6 +2629,19 @@ function observeTaskCards() {
     card.dataset.observed = "true";
     cardObserver.observe(card);
   });
+}
+function updateCardParallax() {
+  cardScrollFrame = null;
+  if (window.innerWidth <= 820 || window.matchMedia("(prefers-reduced-motion: reduce)").matches || currentView !== "board") return;
+  $$(".task-card").forEach((card) => {
+    const rect = card.getBoundingClientRect();
+    if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+    const offset = clamp((rect.top + rect.height / 2 - window.innerHeight / 2) * -0.012, -4, 4);
+    card.style.setProperty("--parallax-y", `${offset}px`);
+  });
+}
+function scheduleCardParallax() {
+  if (!cardScrollFrame) cardScrollFrame = requestAnimationFrame(updateCardParallax);
 }
 function initializeReveal() {
   if (!("IntersectionObserver" in window)) {
@@ -2547,6 +2670,7 @@ function init() {
   initializeReveal();
   initializeMicroInteractions();
   initializeFocusBat();
+  window.addEventListener("scroll", scheduleCardParallax, { passive: true });
   initializeLogin();
   setTimeout(() => connectCloud(false), 250);
 }
