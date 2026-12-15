@@ -42,6 +42,52 @@
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></symbol>
   </svg>
 
+  <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <canvas id="login-canvas" aria-hidden="true"></canvas>
+    <div class="login-aurora aurora-a"></div><div class="login-aurora aurora-b"></div><div class="login-noise"></div>
+    <div class="login-shell">
+      <section class="login-story">
+        <div class="login-brand"><span class="brand-mark"><span></span><span></span><span></span></span><div><strong>iZJU-China CoLab</strong><small>X-BAT · RESEARCH OPERATING SYSTEM</small></div></div>
+        <div class="login-copy"><span class="login-overline"><i></i>2027 · BIOMED-X LAB</span><h1 id="login-title">一起，把未知<br>变成<span>证据。</span></h1><p>一个为科研协作、实验记录与项目全景而生的轻量工作空间。</p></div>
+        <div class="login-scene" aria-hidden="true">
+          <svg viewBox="0 0 560 270">
+            <defs><linearGradient id="dna-gradient" x1="0" x2="1"><stop stop-color="#8ce0cd"/><stop offset="1" stop-color="#78a9d2"/></linearGradient><radialGradient id="cell-gradient"><stop stop-color="#a4e4d2" stop-opacity=".35"/><stop offset="1" stop-color="#5a9c8b" stop-opacity=".02"/></radialGradient></defs>
+            <path class="dna-path" d="M50 60C150 5 210 235 310 180S450 30 520 95"/><path class="dna-path dna-path-b" d="M50 95C150 150 210 15 310 60S450 220 520 60"/>
+            <g class="dna-rungs"><path d="M75 55v54M115 48v74M155 62v88M195 97v76M235 127v48M275 148v25M315 49v127M355 38v122M395 43v112M435 70v91M475 81v47"/></g>
+            <g class="cell cell-a"><circle cx="120" cy="204" r="43" fill="url(#cell-gradient)"/><circle cx="120" cy="204" r="31"/><circle cx="132" cy="194" r="9"/></g><g class="cell cell-b"><circle cx="433" cy="210" r="52" fill="url(#cell-gradient)"/><circle cx="433" cy="210" r="39"/><circle cx="416" cy="198" r="11"/></g>
+            <g class="bacteria bacteria-a" transform="translate(284 192) rotate(-18)"><rect width="74" height="34" rx="17"/><path d="M3 10q-24-20-30 5M5 23q-23 3-27 22M63 7q19-20 28-8"/><circle cx="23" cy="17" r="3"/><circle cx="45" cy="17" r="3"/></g>
+            <g class="scene-label"><text x="67" y="164">PDAC CELL</text><text x="387" y="157">LOW O₂</text><text x="260" y="250">X-BAT / LIVE</text></g>
+          </svg>
+        </div>
+        <div class="login-proof"><span>12 项半程项目任务</span><i></i><span>5 个赛季阶段</span><i></i><span>2 条真实 AI 工作流</span></div>
+      </section>
+      <section class="login-panel">
+        <div class="glass-refraction"></div>
+        <div class="login-panel-top"><span class="eyebrow light">WELCOME BACK</span><span class="secure-label"><svg><use href="#i-shield"></use></svg>云端已连接</span></div>
+        <h2>选择你的工作身份</h2><p class="login-panel-desc">不同身份会看到不同的工作工具与项目视角。</p>
+        <div class="login-roles">
+          <button class="login-role selected" data-login-role="member"><span class="role-symbol member"><svg><use href="#i-flask"></use></svg></span><span><strong>林同学</strong><small>普通成员 · 认领任务与 AI 写 Lab Book</small></span><i class="role-radio"></i></button>
+          <button class="login-role" data-login-role="leader"><span class="role-symbol leader"><svg><use href="#i-target"></use></svg></span><span><strong>张同学</strong><small>任务负责人 · 发布任务与 AI 写 Protocol</small></span><i class="role-radio"></i></button>
+          <button class="login-role" data-login-role="admin"><span class="role-symbol admin"><svg><use href="#i-shield"></use></svg></span><span><strong>黄老师</strong><small>管理员 · 全景统筹与贡献证据回溯</small></span><i class="role-radio"></i></button>
+        </div>
+        <button class="login-enter" id="enter-workspace"><span>以林同学身份进入</span><svg><use href="#i-arrow"></use></svg><i></i></button>
+        <p class="login-disclaimer">演示身份仅切换界面权限，不涉及真实账号认证。</p>
+        <div class="login-panel-footer"><span><i class="live-dot"></i>Supabase / SiliconFlow</span><span>v2.0 · Midseason</span></div>
+      </section>
+    </div>
+    <div class="login-footer"><span>DESIGNED FOR CURIOUS MINDS</span><span>浙江大学海宁国际校区 · iGEM 2027</span></div>
+  </div>
+
+  <div class="entry-loader hidden" id="entry-loader" role="status" aria-live="polite">
+    <div class="loader-aurora"></div>
+    <div class="loader-card">
+      <div class="loader-visual" aria-hidden="true"><svg viewBox="0 0 300 210"><circle class="loader-cell-outer" cx="176" cy="102" r="70"/><circle class="loader-cell-inner" cx="176" cy="102" r="48"/><path class="loader-route" d="M20 115C70 30 104 186 165 107"/><g class="loader-bacteria"><rect x="-25" y="-12" width="50" height="24" rx="12"/><path d="M-22-4q-20-18-25-2M-22 5q-20 8-21 23"/><circle cx="-7" cy="0" r="3"/><circle cx="9" cy="0" r="3"/></g><circle class="loader-signal s1" cx="176" cy="102" r="19"/><circle class="loader-signal s2" cx="176" cy="102" r="19"/></svg></div>
+      <span class="modal-eyebrow">X-BAT · WORKSPACE INITIALIZING</span><h2 id="loading-message">正在唤醒工程菌</h2><p id="loading-detail">连接项目上下文与今日任务</p>
+      <div class="loading-track"><i id="loading-fill"></i></div><div class="loading-readout"><span>ALIGNING RESEARCH GRAPH</span><strong id="loading-percent">0%</strong></div>
+      <div class="loading-nodes"><span class="active">厌氧靶向</span><span>胞内验证</span><span>异噬激活</span><span>记录入库</span></div>
+    </div>
+  </div>
+
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
 
@@ -59,62 +105,44 @@
       <div class="sync-status" id="sync-status" title="数据同步状态"><span class="sync-dot"></span><span id="sync-label">本地演示</span></div>
       <label class="role-control" title="切换演示视角">
         <span class="role-avatar" id="role-avatar">林</span>
-        <span class="role-copy"><small>当前视角</small><select id="role-select" aria-label="切换角色"><option value="member">普通成员 · 林同学</option><option value="leader">任务负责人 · 张诚予</option><option value="admin">管理员 · 黄老师</option></select></span>
+        <span class="role-copy"><small>当前视角</small><select id="role-select" aria-label="切换角色"><option value="member">普通成员 · 林同学</option><option value="leader">任务负责人 · 张同学</option><option value="admin">管理员 · 黄老师</option></select></span>
       </label>
+      <button class="icon-button" id="switch-account" aria-label="切换登录身份" title="切换登录身份"><svg><use href="#i-users"></use></svg></button>
       <button class="icon-button" id="open-settings" aria-label="AI 接口设置" title="AI 接口设置"><svg><use href="#i-settings"></use></svg></button>
     </div>
   </header>
 
   <main class="shell main-shell">
     <section class="view active" id="view-board">
-      <div class="hero-grid reveal">
-        <article class="hero-main">
+      <div class="command-grid reveal">
+        <article class="focus-panel liquid-panel">
           <div class="hero-grid-lines"></div>
-          <div class="hero-topline"><span class="eyebrow"><span class="live-dot"></span>2027 SEASON · MILESTONE 04</span><span class="hero-date">SIMULATION / 2027.07.14</span></div>
-          <div class="hero-content">
-            <p class="hero-kicker">A quieter way to move science forward.</p>
-            <h1>让每一次实验，<br><span>都有迹可循。</span></h1>
-            <p class="hero-description">从今日任务到结构化 Lab Book，把分散的协作、结果与贡献，沉淀成同一条清晰的科研路径。</p>
-            <div class="hero-actions">
-              <button class="button button-dark" data-action="scroll-board">查看今日任务<svg><use href="#i-arrow"></use></svg></button>
-              <button class="button button-ghost" data-nav="roadmap">探索项目全景</button>
-            </div>
+          <div class="focus-topline"><span class="eyebrow"><span class="live-dot"></span>CURRENT RESEARCH FOCUS</span><span class="focus-sequence">X-BAT / WORKSTREAM 04</span></div>
+          <div class="focus-layout">
+            <div class="focus-copy"><span class="focus-label">当前科学目标</span><h1>验证工程菌的低氧入胞效率</h1><p>比较不同 MOI 条件下的胞内定植差异，为 Gal8 异噬激活实验确定可靠的工程菌工作浓度。</p><div class="focus-meta"><span><svg><use href="#i-target"></use></svg>机制验证</span><span><svg><use href="#i-users"></use></svg>湿实验 × 干实验</span><span><svg><use href="#i-clock"></use></svg>本周关键路径</span></div></div>
+            <div class="focus-visual" aria-hidden="true"><svg viewBox="0 0 220 160"><defs><radialGradient id="focus-cell"><stop stop-color="#b6e1d5" stop-opacity=".6"/><stop offset="1" stop-color="#5b9a88" stop-opacity=".04"/></radialGradient></defs><circle class="focus-cell-ring" cx="112" cy="80" r="62" fill="url(#focus-cell)"/><circle class="focus-cell-nucleus" cx="112" cy="80" r="26"/><g class="focus-bacteria"><rect x="21" y="67" width="55" height="25" rx="12.5"/><path d="M24 70Q5 51 4 68M24 85Q4 96 10 110"/><circle cx="41" cy="79" r="3"/><circle cx="58" cy="79" r="3"/></g><path class="focus-signal-path" d="M69 78q19-28 40 0"/><circle class="focus-signal-dot" cx="91" cy="62" r="4"/><text x="112" y="153" text-anchor="middle">LOW O₂ · BIFIDO · PDAC</text></svg></div>
           </div>
           <div class="mechanism-strip">
             <div class="mechanism-title"><span>X-BAT / MECHANISM</span><small>从工程菌到免疫激活</small></div>
-            <div class="mechanism-steps">
-              <div class="mechanism-step"><span>01</span><div><strong>厌氧靶向</strong><small>低氧定植</small></div></div>
-              <div class="mechanism-line"></div>
-              <div class="mechanism-step"><span>02</span><div><strong>胞内验证</strong><small>共聚焦成像</small></div></div>
-              <div class="mechanism-line"></div>
-              <div class="mechanism-step"><span>03</span><div><strong>异噬激活</strong><small>Gal8 · LC3B</small></div></div>
-              <div class="mechanism-line"></div>
-              <div class="mechanism-step"><span>04</span><div><strong>抗原呈递</strong><small>MHC-I / II</small></div></div>
-            </div>
+            <div class="mechanism-steps"><div class="mechanism-step"><span>01</span><div><strong>厌氧靶向</strong><small>低氧定植</small></div></div><div class="mechanism-line"></div><div class="mechanism-step"><span>02</span><div><strong>胞内验证</strong><small>共聚焦成像</small></div></div><div class="mechanism-line"></div><div class="mechanism-step"><span>03</span><div><strong>异噬激活</strong><small>Gal8 · LC3B</small></div></div><div class="mechanism-line"></div><div class="mechanism-step"><span>04</span><div><strong>抗原呈递</strong><small>MHC-I / II</small></div></div></div>
           </div>
-          <svg class="hero-orbit" viewBox="0 0 240 240" aria-hidden="true"><circle cx="120" cy="120" r="84"/><circle cx="120" cy="120" r="56"/><path d="M35 120h170M120 35v170"/><circle class="orbit-dot dot-a" cx="120" cy="36" r="5"/><circle class="orbit-dot dot-b" cx="176" cy="120" r="4"/></svg>
         </article>
-
-        <aside class="hero-side">
-          <article class="pulse-card">
-            <div class="pulse-top"><div><span class="eyebrow light">PROJECT PULSE</span><h2>X-BAT</h2></div><span class="status-badge dark">暑期攻坚中</span></div>
-            <div class="progress-orbit-wrap">
-              <svg class="progress-orbit" viewBox="0 0 160 160"><circle class="orbit-track" cx="80" cy="80" r="65"/><circle class="orbit-value" id="hero-progress-ring" cx="80" cy="80" r="65"/></svg>
-              <div class="progress-orbit-text"><strong id="hero-progress-value">64<span>%</span></strong><small>当前阶段进度</small></div>
-            </div>
-            <div class="pulse-caption"><span class="pulse-icon"><svg><use href="#i-target"></use></svg></span><p>验证工程化长双歧杆菌的入胞效率，打通 Gal8 异噬激活的关键证据链。</p></div>
+        <aside class="command-side">
+          <article class="pulse-card liquid-dark">
+            <div class="pulse-top"><div><span class="eyebrow light">PROJECT DIRECTION</span><h2>X-BAT</h2></div><span class="status-badge dark">暑期攻坚中</span></div>
+            <div class="pulse-content"><div class="progress-orbit-wrap"><svg class="progress-orbit" viewBox="0 0 160 160"><circle class="orbit-track" cx="80" cy="80" r="65"/><circle class="orbit-value" id="hero-progress-ring" cx="80" cy="80" r="65"/></svg><div class="progress-orbit-text"><strong id="hero-progress-value">64<span>%</span></strong><small>当前阶段</small></div></div><div class="pulse-stage"><span>当前大方向</span><strong>胰腺癌靶向免疫活化</strong><p>厌氧靶向 → Gal8 异噬激活 → 抗原呈递</p></div></div>
           </article>
-          <article class="today-card">
+          <article class="today-card liquid-panel">
             <div class="today-heading"><div><span class="eyebrow">TODAY AT BIOMED-X</span><h2>7 月 14 日 · 星期二</h2></div><span class="weather-mark">23°C</span></div>
             <div class="today-stats"><div><strong id="stat-open">0</strong><span>等待认领</span></div><div><strong id="stat-active">0</strong><span>正在进行</span></div><div><strong id="stat-done">0</strong><span>已沉淀记录</span></div></div>
-            <div class="lab-note"><span class="lab-note-avatar">黄</span><p><strong>黄老师 · 今日提示</strong><span>先记录异常，再追求完美。真实的失败同样值得被看见。</span></p></div>
+            <div class="lab-note"><span class="lab-note-avatar">黄</span><p><strong>黄老师 · 今日提示</strong><span>先记录异常，再追求完美。</span></p></div>
           </article>
         </aside>
       </div>
 
       <section class="workspace-section reveal" id="today-workspace">
         <div class="section-heading">
-          <div><span class="section-index">01 / WORKSPACE</span><h2>今天，一起推进哪一步？</h2><p>主动认领，轻松记录。你的每一项工作都与项目目标相连。</p></div>
+          <div><span class="section-index">01 / TODAY</span><h2>今日任务</h2><p>先选择研究方向，再认领任务或完成打卡。每张卡片都标注了它与项目目标的关系。</p></div>
           <div class="section-actions"><button class="button button-secondary leader-only hidden" id="add-tag-button"><svg><use href="#i-plus"></use></svg>新增分组</button><button class="button button-primary leader-only hidden" id="new-task-button"><svg><use href="#i-plus"></use></svg>发布今日任务</button></div>
         </div>
         <div class="filter-row"><div class="tag-filters" id="tag-filters"></div><span class="filter-hint"><kbd>Click</kbd> 按研究方向筛选</span></div>
@@ -128,13 +156,13 @@
     </section>
 
     <section class="view" id="view-roadmap">
-      <div class="page-intro reveal"><span class="section-index">02 / PROJECT ATLAS</span><h1>看见个人工作背后的<br>完整科研叙事。</h1><p>从赛季里程碑到每一篇实验记录，知道我们已经走了多远，也知道下一步为什么重要。</p></div>
-      <section class="atlas-card reveal"><div class="card-section-heading"><div><span class="eyebrow">2027 SEASON ROADMAP</span><h2>五大赛季阶段</h2></div><button class="text-button" id="show-all-milestones">查看全部记录<svg><use href="#i-arrow"></use></svg></button></div><div class="milestone-track" id="milestone-track"></div><div class="milestone-detail" id="milestone-detail"></div></section>
-      <section class="labbook-section reveal">
-        <div class="section-heading compact"><div><span class="section-index">STRUCTURED KNOWLEDGE</span><h2>在线 Lab Book</h2><p>所有定稿记录都在这里成为可检索、可复用的团队知识。</p></div><button class="button button-dark" id="export-markdown"><svg><use href="#i-download"></use></svg>导出 Wiki Markdown</button></div>
-        <div class="labbook-toolbar"><label class="search-box"><svg><use href="#i-search"></use></svg><input id="labbook-search" type="search" placeholder="搜索任务、菌株、方法或成员…"></label><div id="labbook-role-filter"></div></div>
-        <div class="labbook-summary" id="labbook-summary"></div>
-        <div class="labbook-list" id="labbook-list"></div>
+      <div class="atlas-page-heading reveal"><div><span class="section-index">02 / PROJECT ATLAS</span><h1>项目全景图谱</h1><p>从五个赛季阶段出发，逐级放大到科学目标与具体任务，并直接阅读对应 Lab Book。</p></div><div class="atlas-heading-actions"><button class="button button-secondary" id="show-all-milestones"><svg><use href="#i-grid"></use></svg>展开全部任务</button><button class="button button-dark" id="export-markdown"><svg><use href="#i-download"></use></svg>导出 Wiki Markdown</button></div></div>
+      <section class="atlas-workspace reveal">
+        <div class="atlas-toolbar"><label class="search-box"><svg><use href="#i-search"></use></svg><input id="labbook-search" type="search" placeholder="在图谱中搜索任务、方法或成员…"></label><div id="labbook-role-filter"></div><div class="atlas-zoom-controls"><button class="icon-button" id="atlas-zoom-out" aria-label="缩小">−</button><button class="atlas-zoom-value" id="atlas-zoom-reset" title="回到适配视图"><span id="atlas-level-label">赛季总览</span><small id="atlas-zoom-value">100%</small></button><button class="icon-button" id="atlas-zoom-in" aria-label="放大">＋</button></div></div>
+        <div class="atlas-stage">
+          <div class="atlas-map-wrap" id="atlas-map-wrap"><svg id="atlas-map" viewBox="0 0 1000 680" role="tree" aria-label="X-BAT 项目语义缩放树图"><defs><linearGradient id="map-line-gradient"><stop stop-color="#79b6a3" stop-opacity=".2"/><stop offset="1" stop-color="#427e70" stop-opacity=".65"/></linearGradient><filter id="map-glow"><feGaussianBlur stdDeviation="5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g id="atlas-viewport"></g></svg><div class="map-vignette"></div><div class="map-instructions"><span><i class="mouse-icon"></i>滚轮缩放</span><span>拖动平移</span><span>点击节点阅读</span></div><div class="map-breadcrumb"><span class="active">赛季</span><i></i><span>科学目标</span><i></i><span>具体任务</span></div><div class="map-match-count" id="atlas-match-count"></div></div>
+          <aside class="atlas-inspector" id="atlas-inspector"></aside>
+        </div>
       </section>
     </section>
 

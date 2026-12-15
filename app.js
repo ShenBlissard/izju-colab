@@ -3,6 +3,7 @@ const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"></use></svg>`;
 const STORAGE_KEY = "izju_colab_midseason_v3";
 const PENDING_STORAGE_KEY = "izju_colab_pending_sync_v1";
+const SESSION_STORAGE_KEY = "izju_colab_session_v1";
 const AI_STORAGE_KEY = "izju_colab_ai_config_v2";
 const SUPABASE_URL = "https://ifzkziawqtgfmypsrzhn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_mERMW_BQS7KXJsKXCddQ4Q_yLcRR9t2";
@@ -21,12 +22,12 @@ const round = (value) => Math.round((Number(value) + Number.EPSILON) * 10) / 10;
 const simpleClone = (value) => JSON.parse(JSON.stringify(value));
 const profiles = {
   member: { name: "林同学", group: "湿实验组", avatar: "林" },
-  leader: { name: "张诚予", group: "湿实验负责人", avatar: "张" },
+  leader: { name: "张同学", group: "湿实验负责人", avatar: "张" },
   admin: { name: "黄老师", group: "指导老师 / 管理员", avatar: "黄" }
 };
 const memberGroups = {
   林同学: "湿实验组",
-  张诚予: "湿实验负责人",
+  张同学: "湿实验负责人",
   陈同学: "湿实验组",
   周同学: "湿实验组",
   覃欣月: "干实验组",
@@ -47,7 +48,7 @@ const seedTasks = [
     id: "XBT-0714-01", title: "长双歧杆菌不同 MOI 梯度入胞效率与共聚焦验证", tag: "湿实验 Wet Lab", milestone: "m4", status: "open",
     objective: "比较低氧条件下不同感染复数的胞内定植差异，为后续 Gal8 异噬激活实验确定合适的工程菌工作浓度。",
     protocol: "1. 复苏并确认 PDAC 细胞状态，按统一密度铺板。\n2. 设置 MOI 1、5、10、20 梯度及未感染对照，记录低氧处理条件。\n3. 共培养后充分洗涤，完成荧光标记与共聚焦 Z-stack 采集。\n4. 每组保留一致的成像参数，记录代表性视野、异常与原始文件位置。",
-    presetHours: 4, actualHours: 4, difficulty: 1.5, maxParticipants: 2, participants: [], owner: "张诚予", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T08:30:00+08:00", updatedAt: "2027-07-14T08:30:00+08:00"
+    presetHours: 4, actualHours: 4, difficulty: 1.5, maxParticipants: 2, participants: [], owner: "张同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "", overtimeReason: "", resultImageUrl: "", labBook: "", version: 1, createdAt: "2027-07-14T08:30:00+08:00", updatedAt: "2027-07-14T08:30:00+08:00"
   },
   {
     id: "XBT-0714-02", title: "XenoFlow 微流控芯片低氧梯度多物理场仿真复核", tag: "干实验 · 建模 / 硬件 / Wiki", milestone: "m4", status: "progress",
@@ -59,13 +60,13 @@ const seedTasks = [
     id: "XBT-0713-03", title: "Gal8 展示菌株共培养后 LC3B 与 MHC-I/II qPCR 定量", tag: "湿实验 Wet Lab", milestone: "m4", status: "progress",
     objective: "验证 Gal8 表面展示是否与异噬及抗原呈递相关基因表达上调相关，补齐关键对照以支撑机制判断。",
     protocol: "1. 设置空白菌株、Gal8 展示菌株与细胞对照。\n2. 统一共培养时间并提取 RNA，记录浓度与纯度。\n3. 完成逆转录与 LC3B、MHC-I、MHC-II qPCR。\n4. 保存扩增曲线、熔解曲线、原始 Ct 表和对照图。",
-    presetHours: 6, actualHours: 7.5, difficulty: 1.6, maxParticipants: 2, participants: ["林同学"], owner: "张诚予", assignedTo: "", excludedMembers: [], rejectedComment: "请补充阴性对照的扩增曲线截图，并说明 3 号样本重复检测的原因。", rawNotes: "Gal8 组 LC3B 有上升趋势，3 号样本孔位异常后重做了一次，原始 Ct 表已保存。", overtimeReason: "3 号样本扩增异常，重新检测增加 1.5 小时。", resultImageUrl: "", labBook: labText("验证 Gal8 展示菌株对 LC3B 与 MHC-I/II 表达的影响。", "完成三组共培养、RNA 提取、逆转录和 qPCR；设置三重复。", "Gal8 组 LC3B 呈上升趋势。3 号样本首次扩增曲线异常，已重复检测；目前缺少阴性对照曲线汇总图。", "RNA 样本位于 -80°C 冰箱 A2 盒，原始数据位于 Biomed-X/qPCR/0713。", "3 号样本扩增异常，重新检测增加 1.5 小时。"), version: 2, createdAt: "2027-07-13T08:40:00+08:00", updatedAt: "2027-07-14T10:20:00+08:00"
+    presetHours: 6, actualHours: 7.5, difficulty: 1.6, maxParticipants: 2, participants: ["林同学"], owner: "张同学", assignedTo: "", excludedMembers: [], rejectedComment: "请补充阴性对照的扩增曲线截图，并说明 3 号样本重复检测的原因。", rawNotes: "Gal8 组 LC3B 有上升趋势，3 号样本孔位异常后重做了一次，原始 Ct 表已保存。", overtimeReason: "3 号样本扩增异常，重新检测增加 1.5 小时。", resultImageUrl: "", labBook: labText("验证 Gal8 展示菌株对 LC3B 与 MHC-I/II 表达的影响。", "完成三组共培养、RNA 提取、逆转录和 qPCR；设置三重复。", "Gal8 组 LC3B 呈上升趋势。3 号样本首次扩增曲线异常，已重复检测；目前缺少阴性对照曲线汇总图。", "RNA 样本位于 -80°C 冰箱 A2 盒，原始数据位于 Biomed-X/qPCR/0713。", "3 号样本扩增异常，重新检测增加 1.5 小时。"), version: 2, createdAt: "2027-07-13T08:40:00+08:00", updatedAt: "2027-07-14T10:20:00+08:00"
   },
   {
     id: "XBT-0712-04", title: "工程化长双歧杆菌低氧入胞 Z-stack 图像定量", tag: "湿实验 Wet Lab", milestone: "m4", status: "done",
     objective: "利用多切面三维重建区分细胞表面黏附与真实胞内定植，为入胞机制提供形态学证据。",
     protocol: "按统一激光参数采集 Z-stack，完成三维重建、背景校正和代表性视野整理。",
-    presetHours: 4, actualHours: 6.5, difficulty: 1.5, maxParticipants: 2, participants: ["林同学", "陈同学"], owner: "张诚予", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "低氧 MOI 10 组能看到较清晰的胞内荧光。中途显微镜自动聚焦失败，重新校准后补拍。", overtimeReason: "显微镜自动聚焦异常，校准与补拍增加 2.5 小时。", resultImageUrl: "", labBook: labText("通过 Z-stack 和三维重建验证低氧条件下工程菌的胞内定植。", "完成 MOI 10 低氧组与有氧对照组成像；统一激光功率和增益；每组采集 5 个代表性视野并完成三维重建。", "低氧 MOI 10 组多个切面可见胞内荧光信号，三维重建支持其位于细胞内部。中途自动聚焦异常，重新校准后补拍，未将失焦视野纳入统计。", "原始图像位于 Biomed-X/Confocal/0712；固定细胞样本存放于 4°C 避光盒 B1。", "显微镜自动聚焦异常，校准与补拍增加 2.5 小时。"), version: 1, createdAt: "2027-07-12T09:10:00+08:00", updatedAt: "2027-07-12T18:20:00+08:00"
+    presetHours: 4, actualHours: 6.5, difficulty: 1.5, maxParticipants: 2, participants: ["林同学", "陈同学"], owner: "张同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "低氧 MOI 10 组能看到较清晰的胞内荧光。中途显微镜自动聚焦失败，重新校准后补拍。", overtimeReason: "显微镜自动聚焦异常，校准与补拍增加 2.5 小时。", resultImageUrl: "", labBook: labText("通过 Z-stack 和三维重建验证低氧条件下工程菌的胞内定植。", "完成 MOI 10 低氧组与有氧对照组成像；统一激光功率和增益；每组采集 5 个代表性视野并完成三维重建。", "低氧 MOI 10 组多个切面可见胞内荧光信号，三维重建支持其位于细胞内部。中途自动聚焦异常，重新校准后补拍，未将失焦视野纳入统计。", "原始图像位于 Biomed-X/Confocal/0712；固定细胞样本存放于 4°C 避光盒 B1。", "显微镜自动聚焦异常，校准与补拍增加 2.5 小时。"), version: 1, createdAt: "2027-07-12T09:10:00+08:00", updatedAt: "2027-07-12T18:20:00+08:00"
   },
   {
     id: "XBT-0711-05", title: "XenoFlow 无线溶氧监测仪 55.5h 续航数据整理", tag: "干实验 · 建模 / 硬件 / Wiki", milestone: "m4", status: "done",
@@ -89,7 +90,7 @@ const seedTasks = [
     id: "XBT-0628-08", title: "L-鼠李糖诱导清除与温控双重开关方案评审", tag: "湿实验 Wet Lab", milestone: "m3", status: "done",
     objective: "建立工程菌退出机制的分层验证方案，降低持续定植带来的潜在生物安全风险。",
     protocol: "梳理诱导条件、温度节点、阴性与阳性对照，形成分级验证清单。",
-    presetHours: 4, actualHours: 4, difficulty: 1.4, maxParticipants: 3, participants: ["张诚予", "周同学"], owner: "张诚予", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成安全开关验证方案评审。", overtimeReason: "", resultImageUrl: "", labBook: labText("评审 L-鼠李糖诱导清除与温控双重开关的验证方案。", "召开湿组方案评审，逐项检查诱导条件、温度节点、对照设置和异常终止标准。", "形成先单开关、后双开关叠加的分级验证路径；具体诱导参数须以负责人审核后的实验 SOP 为准。", "评审纪要位于 WetLab/Safety/dual-switch-0628。"), version: 1, createdAt: "2027-06-28T09:00:00+08:00", updatedAt: "2027-06-28T15:00:00+08:00"
+    presetHours: 4, actualHours: 4, difficulty: 1.4, maxParticipants: 3, participants: ["张同学", "周同学"], owner: "张同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成安全开关验证方案评审。", overtimeReason: "", resultImageUrl: "", labBook: labText("评审 L-鼠李糖诱导清除与温控双重开关的验证方案。", "召开湿组方案评审，逐项检查诱导条件、温度节点、对照设置和异常终止标准。", "形成先单开关、后双开关叠加的分级验证路径；具体诱导参数须以负责人审核后的实验 SOP 为准。", "评审纪要位于 WetLab/Safety/dual-switch-0628。"), version: 1, createdAt: "2027-06-28T09:00:00+08:00", updatedAt: "2027-06-28T15:00:00+08:00"
   },
   {
     id: "XBT-0714-09", title: "Bifido Codon 启动子 / RBS 优化结果边界条件测试", tag: "干实验 · 建模 / 硬件 / Wiki", milestone: "m4", status: "open",
@@ -113,7 +114,7 @@ const seedTasks = [
     id: "XBT-0308-12", title: "工程菌胰腺癌治疗前沿文献证据图谱", tag: "全员 / 定题调研", milestone: "m1", status: "done",
     objective: "梳理工程菌肿瘤治疗的主要技术路线、证据等级与未解决问题，为 X-BAT 立项建立共同知识底座。",
     protocol: "按机制、底盘、安全性和验证方法分类文献，记录核心结论与局限。",
-    presetHours: 5, actualHours: 5, difficulty: 1, maxParticipants: 5, participants: ["林同学", "陈同学", "覃欣月"], owner: "张诚予", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成证据图谱和组内分享。", overtimeReason: "", resultImageUrl: "", labBook: labText("建立工程菌肿瘤治疗文献证据图谱。", "按治疗机制、微生物底盘、生物安全和实验验证四个维度整理文献，并开展组内交叉复核。", "形成可追溯的证据矩阵，明确低氧靶向与免疫激活的研究机会；所有结论均保留原始文献链接和阅读笔记。", "文献矩阵位于 Research/Literature/evidence-map-v1。"), version: 1, createdAt: "2027-03-08T09:00:00+08:00", updatedAt: "2027-03-08T17:00:00+08:00"
+    presetHours: 5, actualHours: 5, difficulty: 1, maxParticipants: 5, participants: ["林同学", "陈同学", "覃欣月"], owner: "张同学", assignedTo: "", excludedMembers: [], rejectedComment: "", rawNotes: "完成证据图谱和组内分享。", overtimeReason: "", resultImageUrl: "", labBook: labText("建立工程菌肿瘤治疗文献证据图谱。", "按治疗机制、微生物底盘、生物安全和实验验证四个维度整理文献，并开展组内交叉复核。", "形成可追溯的证据矩阵，明确低氧靶向与免疫激活的研究机会；所有结论均保留原始文献链接和阅读笔记。", "文献矩阵位于 Research/Literature/evidence-map-v1。"), version: 1, createdAt: "2027-03-08T09:00:00+08:00", updatedAt: "2027-03-08T17:00:00+08:00"
   }
 ];
 const memes = [
@@ -124,7 +125,7 @@ const memes = [
 ];
 const baseContributions = {
   林同学: { hours: 42, tasks: 9, books: 8, score: 65.4 },
-  张诚予: { hours: 58, tasks: 12, books: 10, score: 91.6 },
+  张同学: { hours: 58, tasks: 12, books: 10, score: 91.6 },
   陈同学: { hours: 35, tasks: 7, books: 6, score: 51.5 },
   周同学: { hours: 29, tasks: 6, books: 5, score: 43.2 },
   覃欣月: { hours: 61, tasks: 11, books: 9, score: 94.8 },
@@ -132,7 +133,7 @@ const baseContributions = {
 };
 const historicEvidence = {
   林同学: ["低氧培养条件文献复核", "共聚焦成像参数清单整理"],
-  张诚予: ["Gal8 表面展示方案设计", "双重安全开关联调评审"],
+  张同学: ["Gal8 表面展示方案设计", "双重安全开关联调评审"],
   陈同学: ["PDAC 细胞培养状态记录", "标准元件信息核对"],
   周同学: ["安全开关对照方案整理", "实验耗材与样本库盘点"],
   覃欣月: ["XenoFlow 原型通信调试", "XenoScale 模型边界复核"],
@@ -164,6 +165,19 @@ let recognizing = false;
 let taskGenerating = false;
 let labGenerating = false;
 let lastFocusedElement = null;
+let selectedLoginRole = "member";
+let loginAnimationFrame = null;
+let loginResizeHandler = null;
+let loginParticles = [];
+let atlasLevel = 0;
+let atlasZoom = 1;
+let atlasPan = { x: 0, y: 0 };
+let atlasWorld = { width: 700, height: 680, nodes: [] };
+let atlasSelectedTaskId = null;
+let atlasDrag = null;
+let atlasSuppressClick = false;
+let atlasWheelAccumulator = 0;
+let atlasWheelTimer = null;
 const initialStatuses = Object.fromEntries(seedTasks.map((task) => [task.id, task.status]));
 function loadLocalState() {
   try {
@@ -199,7 +213,7 @@ function normalizeTask(task) {
     difficulty: Number(task.difficulty ?? 1),
     maxParticipants: Number(task.maxParticipants ?? 2),
     participants: Array.isArray(task.participants) ? task.participants : [],
-    owner: task.owner || "张诚予",
+    owner: task.owner || "张同学",
     assignedTo: task.assignedTo || "",
     excludedMembers: Array.isArray(task.excludedMembers) ? task.excludedMembers : [],
     rejectedComment: task.rejectedComment || "",
@@ -291,7 +305,7 @@ function switchView(view) {
   if (view === "roadmap") renderLabBooks();
   if (view === "analytics") renderAnalytics();
 }
-function setRole(role) {
+function setRole(role, notify = true) {
   currentRole = role;
   onlyMine = false;
   adminMember = "all";
@@ -303,7 +317,11 @@ function setRole(role) {
   renderBoard();
   renderLabBookRoleFilter();
   renderLabBooks();
-  showToast(`已切换至${role === "member" ? "普通成员" : role === "leader" ? "任务负责人" : "管理员"}视角`);
+  try {
+    const session = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || "null");
+    if (session) sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ ...session, role }));
+  } catch {}
+  if (notify) showToast(`已切换至${role === "member" ? "普通成员" : role === "leader" ? "任务负责人" : "管理员"}视角`);
 }
 function stampSVG(task) {
   const config = task.status === "done"
@@ -1026,13 +1044,303 @@ async function createTag() {
     }
   }
 }
+function atlasTaskMatches(task) {
+  const query = $("#labbook-search")?.value.trim().toLowerCase() || "";
+  const name = profiles[currentRole].name;
+  if (currentRole === "member" && onlyMine && !task.participants.includes(name)) return false;
+  if (currentRole === "leader" && onlyMine && task.owner !== name) return false;
+  if (currentRole === "admin" && adminMember !== "all" && !task.participants.includes(adminMember) && task.owner !== adminMember) return false;
+  const haystack = `${task.title} ${task.tag} ${task.objective} ${task.labBook} ${task.owner} ${task.participants.join(" ")}`.toLowerCase();
+  return !query || haystack.includes(query);
+}
+function atlasTasksFor(milestoneId) {
+  return state.tasks.filter((task) => task.milestone === milestoneId && atlasTaskMatches(task)).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+}
+function atlasEdge(from, to) {
+  const x1 = from.x + from.w;
+  const y1 = from.y + from.h / 2;
+  const x2 = to.x;
+  const y2 = to.y + to.h / 2;
+  const bend = Math.max(45, Math.abs(x2 - x1) * 0.48);
+  return `<path class="map-edge" d="M${x1} ${y1}C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}"/>`;
+}
+function atlasTextLines(text, max = 17) {
+  if (text.length <= max) return [text, ""];
+  return [text.slice(0, max), `${text.slice(max, max * 2 - 1)}${text.length > max * 2 - 1 ? "…" : ""}`];
+}
+function atlasNodeHTML(node, index) {
+  const selected = node.type === "task" && node.id === atlasSelectedTaskId;
+  let content = "";
+  if (node.type === "root") {
+    content = `<text class="node-overline" x="18" y="19">PROJECT / 2027</text><text class="node-title" x="18" y="42" style="font-size:18px">X-BAT</text><text class="node-subtitle" x="18" y="58">靶向 · 激活 · 呈递</text>`;
+  } else if (node.type === "milestone") {
+    content = `<text class="node-overline" x="15" y="17">${node.time}</text><text class="node-title" x="15" y="37">${escapeHTML(node.title)}</text><text class="node-subtitle" x="15" y="55">${node.progress}% · ${node.count} 项任务</text>`;
+  } else if (node.type === "goal") {
+    content = `<text class="node-overline" x="14" y="15">SCIENCE GOAL</text><text class="node-title" x="14" y="33">${escapeHTML(node.title)}</text><circle class="node-status-dot" cx="${node.w - 15}" cy="14" r="4" fill="#80ae9b"/>`;
+  } else {
+    const lines = atlasTextLines(node.title, 18);
+    content = `<text class="node-overline" x="14" y="15">${escapeHTML(node.id)} · ${node.statusLabel}</text><text class="node-title" x="14" y="33">${escapeHTML(lines[0])}</text>${lines[1] ? `<text class="node-title" x="14" y="47">${escapeHTML(lines[1])}</text>` : ""}<text class="node-subtitle" x="14" y="${node.h - 9}">${escapeHTML(node.subtitle)}</text><circle class="node-status-dot" cx="${node.w - 15}" cy="14" r="4" fill="${node.status === "done" ? "#65a188" : node.rejected ? "#d16a77" : "#6e96b0"}"/>`;
+  }
+  const classes = ["map-node", node.type, node.status || "", node.rejected ? "rejected" : "", selected ? "selected" : "", "map-node-enter"].filter(Boolean).join(" ");
+  return `<g class="${classes}" transform="translate(${node.x} ${node.y})" role="button" tabindex="0" data-atlas-type="${node.type}" data-atlas-id="${escapeHTML(node.id)}" aria-label="${escapeHTML(node.aria || node.title)}" style="animation-delay:${Math.min(index * 24, 240)}ms"><rect width="${node.w}" height="${node.h}" rx="${node.type === "root" ? 18 : 13}"/>${content}</g>`;
+}
+function buildAtlasLayout() {
+  const visibleMilestones = currentMilestone === "all" ? milestones : milestones.filter((item) => item.id === currentMilestone);
+  const nodes = [];
+  const edges = [];
+  let worldWidth = 700;
+  let worldHeight = 680;
+  if (atlasLevel === 0) {
+    worldWidth = 660;
+    worldHeight = Math.max(620, visibleMilestones.length * 118 + 80);
+    const root = { x: 35, y: worldHeight / 2 - 38, w: 155, h: 76, type: "root", id: "root", title: "X-BAT" };
+    nodes.push(root);
+    visibleMilestones.forEach((milestone, index) => {
+      const node = { x: 365, y: 45 + index * 118, w: 245, h: 70, type: "milestone", id: milestone.id, title: milestone.short, time: milestone.time, progress: milestoneProgress(milestone.id), count: atlasTasksFor(milestone.id).length, status: milestoneProgress(milestone.id) === 100 ? "complete" : "" };
+      nodes.push(node);
+      edges.push(atlasEdge(root, node));
+    });
+  } else if (atlasLevel === 1) {
+    const groupHeight = 185;
+    worldWidth = 900;
+    worldHeight = Math.max(650, visibleMilestones.length * groupHeight + 70);
+    const root = { x: 30, y: worldHeight / 2 - 38, w: 155, h: 76, type: "root", id: "root", title: "X-BAT" };
+    nodes.push(root);
+    visibleMilestones.forEach((milestone, index) => {
+      const top = 35 + index * groupHeight;
+      const milestoneNode = { x: 270, y: top + 58, w: 210, h: 68, type: "milestone", id: milestone.id, title: milestone.short, time: milestone.time, progress: milestoneProgress(milestone.id), count: atlasTasksFor(milestone.id).length, status: milestoneProgress(milestone.id) === 100 ? "complete" : "" };
+      nodes.push(milestoneNode);
+      edges.push(atlasEdge(root, milestoneNode));
+      milestone.goals.forEach((goal, goalIndex) => {
+        const goalNode = { x: 610, y: top + 17 + goalIndex * 51, w: 250, h: 43, type: "goal", id: `${milestone.id}-g${goalIndex}`, title: goal.length > 18 ? `${goal.slice(0, 18)}…` : goal, milestone: milestone.id, goalIndex };
+        nodes.push(goalNode);
+        edges.push(atlasEdge(milestoneNode, goalNode));
+      });
+    });
+  } else {
+    const tops = [];
+    let cursor = 30;
+    visibleMilestones.forEach((milestone) => {
+      const count = atlasTasksFor(milestone.id).length;
+      const height = Math.max(205, count * 78 + 30, milestone.goals.length * 61 + 25);
+      tops.push({ id: milestone.id, top: cursor, height });
+      cursor += height;
+    });
+    worldWidth = 1140;
+    worldHeight = Math.max(650, cursor + 15);
+    const root = { x: 25, y: worldHeight / 2 - 38, w: 155, h: 76, type: "root", id: "root", title: "X-BAT" };
+    nodes.push(root);
+    visibleMilestones.forEach((milestone, milestoneIndex) => {
+      const layout = tops[milestoneIndex];
+      const tasks = atlasTasksFor(milestone.id);
+      const milestoneNode = { x: 255, y: layout.top + layout.height / 2 - 34, w: 205, h: 68, type: "milestone", id: milestone.id, title: milestone.short, time: milestone.time, progress: milestoneProgress(milestone.id), count: tasks.length, status: milestoneProgress(milestone.id) === 100 ? "complete" : "" };
+      nodes.push(milestoneNode);
+      edges.push(atlasEdge(root, milestoneNode));
+      const goals = milestone.goals.map((goal, goalIndex) => {
+        const goalNode = { x: 550, y: layout.top + 16 + goalIndex * 60, w: 230, h: 47, type: "goal", id: `${milestone.id}-g${goalIndex}`, title: goal.length > 17 ? `${goal.slice(0, 17)}…` : goal, milestone: milestone.id, goalIndex };
+        nodes.push(goalNode);
+        edges.push(atlasEdge(milestoneNode, goalNode));
+        return goalNode;
+      });
+      tasks.forEach((task, taskIndex) => {
+        const taskNode = { x: 875, y: layout.top + 13 + taskIndex * 78, w: 250, h: 68, type: "task", id: task.id, title: task.title, status: task.status, rejected: Boolean(task.rejectedComment), statusLabel: task.status === "done" ? "已定稿" : task.rejectedComment ? "待补充" : task.status === "progress" ? "进行中" : "待认领", subtitle: `${task.participants.join("、") || "等待认领"} · ${task.actualHours}h` };
+        nodes.push(taskNode);
+        edges.push(atlasEdge(goals[taskIndex % goals.length], taskNode));
+      });
+    });
+  }
+  return { width: worldWidth, height: worldHeight, nodes };
+}
+function applyAtlasTransform() {
+  $("#atlas-viewport")?.setAttribute("transform", `translate(${atlasPan.x} ${atlasPan.y}) scale(${atlasZoom})`);
+  if ($("#atlas-zoom-value")) $("#atlas-zoom-value").textContent = `${Math.round(atlasZoom * 100)}%`;
+}
+function fitAtlasMap() {
+  const wrap = $("#atlas-map-wrap");
+  if (!wrap) return;
+  const width = wrap.clientWidth || 900;
+  const height = wrap.clientHeight || 650;
+  $("#atlas-map").setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const nodes = atlasWorld.nodes;
+  if (!nodes.length) return;
+  const minX = Math.min(...nodes.map((node) => node.x));
+  const maxX = Math.max(...nodes.map((node) => node.x + node.w));
+  const minY = Math.min(...nodes.map((node) => node.y));
+  const maxY = Math.max(...nodes.map((node) => node.y + node.h));
+  const padding = 75;
+  atlasZoom = clamp(Math.min((width - 30) / (maxX - minX + padding), (height - 55) / (maxY - minY + padding)), 0.32, 1.35);
+  atlasPan = { x: (width - (maxX - minX) * atlasZoom) / 2 - minX * atlasZoom, y: (height - (maxY - minY) * atlasZoom) / 2 - minY * atlasZoom };
+  applyAtlasTransform();
+}
+function renderAtlasInspector() {
+  const container = $("#atlas-inspector");
+  if (!container) return;
+  const task = findTask(atlasSelectedTaskId);
+  if (task) {
+    const status = task.status === "done" ? "已定稿" : task.rejectedComment ? "待补充" : task.status === "progress" ? "进行中" : "待认领";
+    container.innerHTML = `<button class="text-button inspector-back" data-atlas-clear>${icon("undo")}返回图谱导读</button><div class="inspector-heading"><div class="inspector-heading-top"><span class="eyebrow">${getMilestone(task.milestone).time} · ${getMilestone(task.milestone).short}</span><span class="inspector-status ${task.rejectedComment ? "rejected" : ""}">${status}</span></div><h2>${escapeHTML(task.title)}</h2><p>${escapeHTML(task.tag)} · ${escapeHTML(task.id)}</p></div><div class="inspector-metrics"><div><small>负责人</small><strong>${escapeHTML(task.owner)}</strong></div><div><small>实际工时</small><strong>${task.actualHours} h</strong></div><div><small>版本</small><strong>v${task.version}</strong></div></div><section class="inspector-section"><span>核心科学目的</span><p>${escapeHTML(task.objective)}</p></section><section class="inspector-section"><span>任务 PROTOCOL</span><div class="inspector-protocol">${escapeHTML(task.protocol)}</div></section>${task.rejectedComment ? `<div class="inspector-rejection"><strong>负责人反馈：</strong>${escapeHTML(task.rejectedComment)}</div>` : ""}<section class="inspector-section"><span>LAB BOOK · ${task.labBook ? "完整记录" : "尚未定稿"}</span>${task.labBook ? `<div class="inspector-labbook">${formatRichText(task.labBook)}</div>${task.resultImageUrl ? `<img class="entry-image" src="${escapeHTML(task.resultImageUrl)}" alt="实验结果附件" loading="lazy">` : ""}` : `<div class="inspector-empty-book">这项任务尚未定稿。完成打卡后，Lab Book 会在这里出现。</div>`}</section>`;
+    return;
+  }
+  if (currentMilestone !== "all") {
+    const milestone = getMilestone(currentMilestone);
+    container.innerHTML = `<div class="inspector-empty"><div class="inspector-orbit"></div><span class="eyebrow">${milestone.time}</span><h3>${milestone.title}</h3><p>${milestone.desc}</p><div class="goal-chips">${milestone.goals.map((goal) => `<span>${escapeHTML(goal)}</span>`).join("")}</div><button class="button button-primary" data-atlas-expand style="margin-top:20px">放大到具体任务${icon("arrow")}</button></div>`;
+    return;
+  }
+  container.innerHTML = `<div class="inspector-empty"><div class="inspector-orbit"></div><span class="eyebrow">MAP NAVIGATION</span><h3>从赛季，走进每一项工作</h3><p>先点击一个赛季阶段查看科学目标，再放大到具体任务。任务节点的 Lab Book 会完整显示在这里。</p><div class="goal-chips"><span>滚轮缩放</span><span>拖动平移</span><span>点击阅读</span></div></div>`;
+}
+function renderAtlasMap(fit = false) {
+  if (!$("#atlas-viewport")) return;
+  atlasWorld = buildAtlasLayout();
+  $("#atlas-viewport").innerHTML = atlasWorld.nodes.map(atlasNodeHTML).join("");
+  const edges = [];
+  const nodesById = new Map(atlasWorld.nodes.map((node) => [`${node.type}:${node.id}`, node]));
+  atlasWorld.nodes.forEach((node) => {
+    if (node.type === "milestone") {
+      const root = nodesById.get("root:root");
+      if (root) edges.push(atlasEdge(root, node));
+    } else if (node.type === "goal") {
+      const parent = nodesById.get(`milestone:${node.milestone}`);
+      if (parent) edges.push(atlasEdge(parent, node));
+    } else if (node.type === "task") {
+      const task = findTask(node.id);
+      const milestoneTasks = atlasTasksFor(task.milestone);
+      const goalIndex = milestoneTasks.findIndex((item) => item.id === task.id) % getMilestone(task.milestone).goals.length;
+      const parent = nodesById.get(`goal:${task.milestone}-g${goalIndex}`);
+      if (parent) edges.push(atlasEdge(parent, node));
+    }
+  });
+  $("#atlas-viewport").innerHTML = edges.join("") + $("#atlas-viewport").innerHTML;
+  const visibleTasks = (currentMilestone === "all" ? state.tasks : state.tasks.filter((task) => task.milestone === currentMilestone)).filter(atlasTaskMatches);
+  $("#atlas-match-count").textContent = `${visibleTasks.length} 项任务 · ${visibleTasks.filter((task) => task.labBook).length} 篇 Lab Book`;
+  $("#atlas-level-label").textContent = ["赛季总览", "科学目标", "具体任务"][atlasLevel];
+  $$(".map-breadcrumb span").forEach((element, index) => element.classList.toggle("active", index === atlasLevel));
+  renderAtlasInspector();
+  if (fit) fitAtlasMap();
+  else applyAtlasTransform();
+}
+function setAtlasLevel(level) {
+  atlasLevel = Math.round(clamp(level, 0, 2));
+  if (atlasLevel === 0) currentMilestone = "all";
+  atlasSelectedTaskId = null;
+  renderAtlasMap(true);
+}
+function atlasZoomIn() {
+  if (atlasLevel < 2) setAtlasLevel(atlasLevel + 1);
+  else {
+    atlasZoom = clamp(atlasZoom + 0.15, 0.32, 2.2);
+    applyAtlasTransform();
+  }
+}
+function atlasZoomOut() {
+  if (atlasZoom > 1.05) {
+    atlasZoom = clamp(atlasZoom - 0.15, 0.32, 2.2);
+    applyAtlasTransform();
+  } else if (atlasLevel > 0) setAtlasLevel(atlasLevel - 1);
+  else fitAtlasMap();
+}
+function selectAtlasNode(type, id) {
+  if (atlasSuppressClick) return;
+  if (type === "root") {
+    setAtlasLevel(0);
+    return;
+  }
+  if (type === "milestone") {
+    currentMilestone = id;
+    atlasSelectedTaskId = null;
+    $("#labbook-search").value = "";
+    atlasLevel = 1;
+    renderAtlasMap(true);
+    return;
+  }
+  if (type === "goal") {
+    currentMilestone = id.split("-g")[0];
+    atlasLevel = 2;
+    atlasSelectedTaskId = null;
+    renderAtlasMap(true);
+    return;
+  }
+  if (type === "task") {
+    atlasSelectedTaskId = id;
+    renderAtlasMap(false);
+    const node = atlasWorld.nodes.find((item) => item.type === "task" && item.id === id);
+    if (node) {
+      const wrap = $("#atlas-map-wrap");
+      atlasZoom = Math.max(atlasZoom, 0.86);
+      atlasPan = {
+        x: wrap.clientWidth * 0.43 - (node.x + node.w / 2) * atlasZoom,
+        y: wrap.clientHeight * 0.5 - (node.y + node.h / 2) * atlasZoom
+      };
+      applyAtlasTransform();
+    }
+    if (window.innerWidth <= 820) $("#atlas-inspector").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+function bindAtlasInteractions() {
+  const svg = $("#atlas-map");
+  if (!svg) return;
+  $("#atlas-zoom-in").addEventListener("click", atlasZoomIn);
+  $("#atlas-zoom-out").addEventListener("click", atlasZoomOut);
+  $("#atlas-zoom-reset").addEventListener("click", fitAtlasMap);
+  svg.addEventListener("click", (event) => {
+    const node = event.target.closest("[data-atlas-type]");
+    if (node) selectAtlasNode(node.dataset.atlasType, node.dataset.atlasId);
+  });
+  svg.addEventListener("keydown", (event) => {
+    const node = event.target.closest("[data-atlas-type]");
+    if (node && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      selectAtlasNode(node.dataset.atlasType, node.dataset.atlasId);
+    }
+  });
+  svg.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    atlasWheelAccumulator += event.deltaY;
+    clearTimeout(atlasWheelTimer);
+    atlasWheelTimer = setTimeout(() => { atlasWheelAccumulator = 0; }, 180);
+    if (Math.abs(atlasWheelAccumulator) < 105) return;
+    if (atlasWheelAccumulator < 0) atlasZoomIn();
+    else atlasZoomOut();
+    atlasWheelAccumulator = 0;
+  }, { passive: false });
+  svg.addEventListener("pointerdown", (event) => {
+    atlasDrag = { x: event.clientX, y: event.clientY, panX: atlasPan.x, panY: atlasPan.y, moved: false, node: event.target.closest("[data-atlas-type]") };
+    svg.setPointerCapture(event.pointerId);
+    svg.classList.add("dragging");
+  });
+  svg.addEventListener("pointermove", (event) => {
+    if (!atlasDrag) return;
+    const dx = event.clientX - atlasDrag.x;
+    const dy = event.clientY - atlasDrag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) atlasDrag.moved = true;
+    atlasPan = { x: atlasDrag.panX + dx, y: atlasDrag.panY + dy };
+    applyAtlasTransform();
+  });
+  const endDrag = (event) => {
+    if (!atlasDrag) return;
+    const completedDrag = atlasDrag;
+    atlasDrag = null;
+    svg.classList.remove("dragging");
+    atlasSuppressClick = true;
+    if (event.type === "pointerup" && !completedDrag.moved && completedDrag.node) {
+      atlasSuppressClick = false;
+      selectAtlasNode(completedDrag.node.dataset.atlasType, completedDrag.node.dataset.atlasId);
+      atlasSuppressClick = true;
+    }
+    setTimeout(() => { atlasSuppressClick = false; }, 0);
+  };
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  $("#atlas-inspector").addEventListener("click", (event) => {
+    if (event.target.closest("[data-atlas-clear]")) {
+      atlasSelectedTaskId = null;
+      renderAtlasMap(false);
+    }
+    if (event.target.closest("[data-atlas-expand]")) setAtlasLevel(2);
+  });
+  window.addEventListener("resize", () => { if (currentView === "roadmap") fitAtlasMap(); });
+}
 function renderMilestones() {
-  $("#milestone-track").innerHTML = milestones.map((item, index) => {
-    const progress = milestoneProgress(item.id);
-    return `<button class="milestone-node ${progress === 100 ? "complete" : item.id === "m4" ? "current" : ""} ${currentMilestone === item.id ? "active" : ""}" data-milestone="${item.id}"><span class="node-dot">${progress === 100 ? icon("check") : String(index + 1).padStart(2, "0")}</span><time>${item.time}</time><h3>${item.title}</h3><div class="node-progress"><i style="width:${progress}%"></i></div><small>${progress}% · ${item.goals.length} 项目标</small></button>`;
-  }).join("");
-  const selected = currentMilestone === "all" ? getMilestone("m4") : getMilestone(currentMilestone);
-  $("#milestone-detail").innerHTML = `<div class="milestone-detail-inner"><span class="milestone-detail-icon">${icon("target")}</span><div><h3>${currentMilestone === "all" ? "当前攻坚：" : ""}${selected.title}</h3><p>${selected.desc}</p><div class="goal-chips">${selected.goals.map((goal) => `<span>${escapeHTML(goal)}</span>`).join("")}</div></div></div>`;
+  renderAtlasMap(true);
 }
 function renderLabBookRoleFilter() {
   const container = $("#labbook-role-filter");
@@ -1062,11 +1370,14 @@ function labBookEntryHTML(task) {
   return `<article class="labbook-entry ${mine ? "mine" : ""} ${rejected ? "rejected-entry" : ""}"><div class="entry-top"><div class="entry-author"><span class="mini-avatar">${escapeHTML((task.participants[0] || task.owner).slice(0, 1))}</span><div><strong>${escapeHTML(task.participants.join("、") || task.owner)}</strong><small>${escapeHTML(memberGroups[task.participants[0]] || task.tag)}</small></div></div><span class="entry-status ${rejected ? "rejected" : ""}">${rejected ? "待补充" : "已定稿"}${mine ? " · 与我相关" : ""}</span></div><h3>${escapeHTML(task.title)}</h3><p>${escapeHTML(task.objective)}</p><div class="entry-tags"><span>${escapeHTML(task.tag)}</span><span>v${task.version}</span><time>${formatDate(task.updatedAt)}</time></div><details><summary>展开完整 Lab Book</summary><div class="entry-content">${formatRichText(task.labBook)}</div>${task.resultImageUrl ? `<img class="entry-image" src="${escapeHTML(task.resultImageUrl)}" alt="实验结果附件" loading="lazy">` : ""}${rejected ? `<div class="task-rejection"><strong>负责人反馈：</strong>${escapeHTML(task.rejectedComment)}</div>` : ""}</details></article>`;
 }
 function renderLabBooks() {
-  if (!$("#labbook-list")) return;
-  const books = filteredLabBooks();
-  const totalHours = books.reduce((sum, task) => sum + task.actualHours, 0);
-  $("#labbook-summary").innerHTML = `<span>找到 <strong>${books.length}</strong> 篇记录 · 累计 ${round(totalHours)} 小时</span><span>${currentMilestone === "all" ? "全部赛季阶段" : getMilestone(currentMilestone).title}</span>`;
-  $("#labbook-list").innerHTML = books.length ? books.map(labBookEntryHTML).join("") : `<div class="empty-state">${icon("book")}<h3>没有找到匹配的 Lab Book</h3><p>试试清空关键词、切换阶段或调整成员筛选。</p></div>`;
+  if (!$("#atlas-map")) return;
+  if ($("#labbook-search").value.trim()) {
+    currentMilestone = "all";
+    atlasLevel = 2;
+  }
+  const selectedTask = findTask(atlasSelectedTaskId);
+  if (atlasSelectedTaskId && (!selectedTask || !atlasTaskMatches(selectedTask))) atlasSelectedTaskId = null;
+  renderAtlasMap(true);
 }
 function downloadFile(content, filename, type) {
   const blob = new Blob([content], { type });
@@ -1164,9 +1475,8 @@ function exportCSV() {
 }
 function renderAll() {
   renderBoard();
-  renderMilestones();
   renderLabBookRoleFilter();
-  renderLabBooks();
+  if (currentView === "roadmap") renderAtlasMap(true);
   renderAnalytics();
 }
 async function flushPendingTasks() {
@@ -1366,8 +1676,9 @@ function bindEvents() {
   $("#new-tag-name").addEventListener("keydown", (event) => { if (event.key === "Enter") createTag(); });
   $("#show-all-milestones").addEventListener("click", () => {
     currentMilestone = "all";
-    renderMilestones();
-    renderLabBooks();
+    atlasSelectedTaskId = null;
+    $("#labbook-search").value = "";
+    setAtlasLevel(2);
   });
   $("#labbook-search").addEventListener("input", renderLabBooks);
   $("#labbook-role-filter").addEventListener("click", (event) => {
@@ -1392,6 +1703,12 @@ function bindEvents() {
     memeIndex = next;
     renderMeme();
   });
+  $$("[data-login-role]").forEach((button) => button.addEventListener("click", () => {
+    selectedLoginRole = button.dataset.loginRole;
+    updateLoginSelection();
+  }));
+  $("#enter-workspace").addEventListener("click", enterWorkspace);
+  $("#switch-account").addEventListener("click", showLogin);
   $("#open-settings").addEventListener("click", openSettings);
   $("#save-settings").addEventListener("click", saveSettings);
   $("#reset-ai-config").addEventListener("click", () => {
@@ -1423,6 +1740,179 @@ function bindEvents() {
     if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && !$("#modal-checkin").classList.contains("hidden") && !$("#confirm-labbook").disabled) confirmLabBook();
   });
 }
+function updateLoginSelection() {
+  $$("[data-login-role]").forEach((button) => {
+    const selected = button.dataset.loginRole === selectedLoginRole;
+    button.classList.toggle("selected", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  $("#enter-workspace span").textContent = `以${profiles[selectedLoginRole].name}身份进入`;
+}
+function stopLoginCanvas() {
+  if (loginAnimationFrame) cancelAnimationFrame(loginAnimationFrame);
+  if (loginResizeHandler) window.removeEventListener("resize", loginResizeHandler);
+  loginAnimationFrame = null;
+  loginResizeHandler = null;
+}
+function startLoginCanvas() {
+  stopLoginCanvas();
+  const canvas = $("#login-canvas");
+  if (!canvas) return;
+  const context = canvas.getContext("2d");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const resize = () => {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(window.innerWidth * ratio);
+    canvas.height = Math.round(window.innerHeight * ratio);
+    canvas.style.width = `${window.innerWidth}px`;
+    canvas.style.height = `${window.innerHeight}px`;
+    context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const count = window.innerWidth < 600 ? 34 : 68;
+    loginParticles = Array.from({ length: count }, (_, index) => ({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      vx: (Math.random() - 0.5) * 0.14,
+      vy: (Math.random() - 0.5) * 0.14,
+      radius: index % 9 === 0 ? 2.3 : Math.random() * 1.4 + 0.5,
+      blue: index % 4 === 0
+    }));
+  };
+  resize();
+  loginResizeHandler = resize;
+  window.addEventListener("resize", resize, { passive: true });
+  const draw = () => {
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    context.clearRect(0, 0, width, height);
+    loginParticles.forEach((particle, index) => {
+      if (!reduced) {
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        if (particle.x < -20) particle.x = width + 20;
+        if (particle.x > width + 20) particle.x = -20;
+        if (particle.y < -20) particle.y = height + 20;
+        if (particle.y > height + 20) particle.y = -20;
+      }
+      for (let otherIndex = index + 1; otherIndex < loginParticles.length; otherIndex += 1) {
+        const other = loginParticles[otherIndex];
+        const dx = particle.x - other.x;
+        const dy = particle.y - other.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance < 125) {
+          context.beginPath();
+          context.moveTo(particle.x, particle.y);
+          context.lineTo(other.x, other.y);
+          context.strokeStyle = `rgba(139, 199, 179, ${0.09 * (1 - distance / 125)})`;
+          context.lineWidth = 0.6;
+          context.stroke();
+        }
+      }
+      context.beginPath();
+      context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+      context.fillStyle = particle.blue ? "rgba(137,174,207,.42)" : "rgba(157,216,196,.48)";
+      context.fill();
+    });
+    if (!reduced && !$("#login-screen").classList.contains("hidden")) loginAnimationFrame = requestAnimationFrame(draw);
+  };
+  draw();
+}
+function runEntryLoading() {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const duration = reduced ? 350 : 2450;
+  const stages = [
+    ["正在唤醒工程菌", "连接 X-BAT 项目上下文与今日任务"],
+    ["正在对齐项目目标", "把个人工作放入完整的科学问题"],
+    ["正在同步 Lab Book", "整理定稿记录、工时与结果附件"],
+    ["正在展开工作台", "准备好继续你的下一次发现"]
+  ];
+  return new Promise((resolve) => {
+    const start = performance.now();
+    function frame(now) {
+      const progress = clamp((now - start) / duration, 0, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const percent = Math.round(eased * 100);
+      const stageIndex = Math.min(3, Math.floor(progress * 4));
+      $("#loading-fill").style.width = `${percent}%`;
+      $("#loading-percent").textContent = `${percent}%`;
+      $("#loading-message").textContent = stages[stageIndex][0];
+      $("#loading-detail").textContent = stages[stageIndex][1];
+      $$(".loading-nodes span").forEach((node, index) => node.classList.toggle("active", index <= stageIndex));
+      if (progress < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+async function enterWorkspace() {
+  const button = $("#enter-workspace");
+  if (button.disabled) return;
+  button.disabled = true;
+  sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ role: selectedLoginRole, at: Date.now() }));
+  setRole(selectedLoginRole, false);
+  $("#login-screen").classList.add("leaving");
+  $("#entry-loader").classList.remove("hidden");
+  stopLoginCanvas();
+  if (!cloudReady && !cloudConnecting) connectCloud(false);
+  await runEntryLoading();
+  $("#entry-loader").classList.add("hidden");
+  $("#login-screen").classList.add("hidden");
+  $("#login-screen").classList.remove("leaving");
+  document.body.classList.remove("login-open");
+  document.body.classList.add("workspace-entering");
+  setTimeout(() => document.body.classList.remove("workspace-entering"), 1100);
+  button.disabled = false;
+}
+function showLogin() {
+  $$(".modal-backdrop:not(.hidden)").forEach((modal) => closeModal(modal.id));
+  sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  selectedLoginRole = currentRole;
+  updateLoginSelection();
+  $("#entry-loader").classList.add("hidden");
+  $("#login-screen").classList.remove("hidden", "leaving");
+  document.body.classList.add("login-open");
+  startLoginCanvas();
+}
+function initializeLogin() {
+  let session = null;
+  try { session = JSON.parse(sessionStorage.getItem(SESSION_STORAGE_KEY) || "null"); } catch {}
+  if (session && profiles[session.role]) {
+    selectedLoginRole = session.role;
+    setRole(session.role, false);
+    $("#login-screen").classList.add("hidden");
+    document.body.classList.remove("login-open");
+  } else {
+    selectedLoginRole = "member";
+    updateLoginSelection();
+    document.body.classList.add("login-open");
+    startLoginCanvas();
+  }
+}
+function initializeMicroInteractions() {
+  document.addEventListener("pointerdown", (event) => {
+    const button = event.target.closest(".button, .card-action, .tag-filter, .nav-item, .icon-button, .login-role, .login-enter");
+    if (!button || button.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = button.getBoundingClientRect();
+    const ripple = document.createElement("span");
+    ripple.className = "ripple";
+    ripple.style.left = `${event.clientX - rect.left}px`;
+    ripple.style.top = `${event.clientY - rect.top}px`;
+    button.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 600);
+  });
+  document.addEventListener("pointermove", (event) => {
+    const card = event.target.closest(".task-card");
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+  }, { passive: true });
+  document.addEventListener("click", (event) => {
+    const card = event.target.closest(".task-card");
+    if (!card || event.target.closest("button, a, input, textarea")) return;
+    $$(".task-card.is-selected").forEach((item) => item.classList.remove("is-selected"));
+    card.classList.add("is-selected");
+  });
+}
 function initializeReveal() {
   if (!("IntersectionObserver" in window)) {
     $$(".reveal").forEach((element) => element.classList.add("visible"));
@@ -1444,9 +1934,12 @@ function initializeReveal() {
 function init() {
   loadLocalState();
   bindEvents();
+  bindAtlasInteractions();
   populateTaskSelects();
   renderAll();
   initializeReveal();
+  initializeMicroInteractions();
+  initializeLogin();
   setTimeout(() => connectCloud(false), 250);
 }
 document.addEventListener("DOMContentLoaded", init);
