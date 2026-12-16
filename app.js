@@ -194,6 +194,7 @@ let atlasWheelAccumulator = 0;
 let atlasWheelTimer = null;
 let atlasLevelChangedAt = 0;
 let atlasViewAnimation = null;
+let atlasLastMiniMapUpdate = 0;
 const initialStatuses = Object.fromEntries(seedTasks.map((task) => [task.id, task.status]));
 function loadLocalState() {
   try {
@@ -307,6 +308,12 @@ function openModal(id) {
   $(`#${id}`).classList.remove("hidden");
   document.body.style.overflow = "hidden";
   setTimeout(() => $(`#${id} .modal-header .icon-button, #${id} .celebration-close`)?.focus(), 50);
+  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const backdrop = $(`#${id}`);
+    backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+    const card = backdrop.querySelector(".modal, .celebration-modal");
+    card?.animate([{ opacity: 0, transform: "translateY(22px) scale(.975)" }, { opacity: 1, transform: "translateY(0) scale(1)" }], { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" });
+  }
 }
 function closeModal(id) {
   const modal = $(`#${id}`);
@@ -329,8 +336,8 @@ function switchView(view) {
   if (view === "analytics") renderAnalytics();
   if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const activeView = $(`#view-${view}`);
-    activeView.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 420, easing: "cubic-bezier(.22,1,.36,1)" });
-    Array.from(activeView.children).forEach((child, index) => child.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 440, delay: index * 65, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+    activeView.animate([{ opacity: 0, transform: "translateY(20px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 520, easing: "cubic-bezier(.22,1,.36,1)" });
+    Array.from(activeView.children).forEach((child, index) => child.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 500, delay: index * 85, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
   }
 }
 function setRole(role, notify = true) {
@@ -1260,6 +1267,9 @@ function renderAtlasInspector() {
   container.innerHTML = `<div class="inspector-empty"><div class="inspector-orbit"></div><span class="eyebrow">MAP NAVIGATION</span><h3>从赛季，走进每一项工作</h3><p>先点击一个赛季阶段查看科学目标，再放大到具体任务。任务节点的 Lab Book 会完整显示在这里。</p><div class="goal-chips"><span>滚轮缩放</span><span>拖动平移</span><span>点击阅读</span></div></div>`;
 }
 function updateAtlasMinimapViewport() {
+  const now = performance.now();
+  if (now - atlasLastMiniMapUpdate < 70) return;
+  atlasLastMiniMapUpdate = now;
   const viewport = $("#atlas-minimap-viewport");
   const wrap = $("#atlas-map-wrap");
   if (!viewport || !wrap || !atlasWorld.width) return;
@@ -1792,9 +1802,9 @@ function launchConfetti() {
     piece.style.left = `${47 + (Math.random() - 0.5) * 12}%`;
     piece.animate([
       { transform: "translate(0, -30px) rotate(0deg)", opacity: 0 },
-      { transform: `translate(${x * 0.35}px, 65px) rotate(${rotation * 0.3}deg)`, opacity: 0.9, offset: 0.2 },
+      { transform: `translate(${x * 0.35}px, 65px) rotate(${rotation * 0.3}deg)`, opacity: 0.95, offset: 0.2 },
       { transform: `translate(${x}px, ${y}px) rotate(${rotation}deg)`, opacity: 0 }
-    ], { duration: 1700 + Math.random() * 700, delay: index * 35, easing: "cubic-bezier(.18,.65,.35,1)", fill: "forwards" });
+    ], { duration: 2400 + Math.random() * 800, delay: index * 35, easing: "cubic-bezier(.18,.65,.35,1)", fill: "forwards" });
   });
 }
 function openCelebration() {
@@ -2036,8 +2046,11 @@ async function initLogin3D() {
   if (!canvas || threeState) return;
   const generation = ++threeGeneration;
   try {
-    const THREE = await import("three");
-    const { RoomEnvironment } = await import("three/addons/environments/RoomEnvironment.js");
+    const [THREE, { RoomEnvironment }, { ParametricGeometry }] = await Promise.all([
+      import("three"),
+      import("three/addons/environments/RoomEnvironment.js"),
+      import("three/addons/geometries/ParametricGeometry.js")
+    ]);
     if (generation !== threeGeneration || $("#login-screen").classList.contains("hidden")) return;
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.35));
@@ -2064,15 +2077,14 @@ async function initLogin3D() {
     const boneMaterial = new THREE.LineBasicMaterial({ color: 0x5c7c97, transparent: true, opacity: 0.45 });
     function createWing(side) {
       const wing = new THREE.Group();
-      const shape = new THREE.Shape();
-      shape.moveTo(0, 0.2);
-      shape.bezierCurveTo(side * 0.45, 0.72, side * 1.2, 1.05, side * 2.05, 0.88);
-      shape.bezierCurveTo(side * 2.45, 0.8, side * 2.7, 0.52, side * 2.85, 0.2);
-      shape.bezierCurveTo(side * 2.25, 0.36, side * 2.08, 0.02, side * 1.82, -0.14);
-      shape.bezierCurveTo(side * 1.48, 0.08, side * 1.25, -0.27, side * 1.02, -0.45);
-      shape.bezierCurveTo(side * 0.7, -0.16, side * 0.4, -0.28, 0, -0.18);
-      shape.closePath();
-      const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.055, steps: 1, bevelEnabled: true, bevelSegments: 2, bevelSize: 0.018, bevelThickness: 0.018, curveSegments: 20 });
+      const geometry = new ParametricGeometry((u, v, target) => {
+        const leadingY = 0.18 + Math.sin(u * Math.PI * 0.9) * 0.75 + u * 0.12;
+        const trailingY = -0.16 - u * 0.35 - Math.sin(u * Math.PI * 4) * 0.13 * u;
+        const x = side * u * (2.85 - v * 0.12);
+        const y = leadingY * (1 - v) + trailingY * v;
+        const z = Math.sin(u * Math.PI) * (0.1 + Math.sin(v * Math.PI) * 0.18) + Math.sin(v * Math.PI) * 0.07;
+        target.set(x, y, z);
+      }, 34, 16);
       const membrane = new THREE.Mesh(geometry, wingMaterial);
       wing.add(membrane);
       [[2.7, 0.3], [1.82, -0.12], [1.02, -0.42]].forEach(([x, y]) => {
@@ -2148,7 +2160,19 @@ async function initLogin3D() {
     const particles = new THREE.Points(particleGeometry, new THREE.PointsMaterial({ color: 0x6b87a1, size: 0.018, transparent: true, opacity: 0.3 }));
     scene.add(particles);
     const abort = new AbortController();
-    threeState = { renderer, scene, camera, flock, bats, ringA, ringB, particles, beacons, environment, abort, frame: 0, elapsed: 0, flightStart: -100, rotationX: -0.16, rotationY: 0.35, targetX: -0.16, targetY: 0.35, lastFrame: 0 };
+    const flightCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, 0.65),
+      new THREE.Vector3(1.3, 0.45, 1.0),
+      new THREE.Vector3(2.9, 1.15, 0.85),
+      new THREE.Vector3(3.8, 0.45, 0.1),
+      new THREE.Vector3(2.8, -0.65, -0.75),
+      new THREE.Vector3(1.1, -0.55, -1.0),
+      new THREE.Vector3(-0.65, 0.15, -0.35),
+      new THREE.Vector3(0, 0, 0.65)
+    ], true, "catmullrom", 0.45);
+    const flightTrail = new THREE.Line(new THREE.BufferGeometry().setFromPoints(flightCurve.getPoints(160)), new THREE.LineBasicMaterial({ color: 0x6c93b0, transparent: true, opacity: 0.08 }));
+    scene.add(flightTrail);
+    threeState = { renderer, scene, camera, flock, bats, ringA, ringB, particles, beacons, environment, abort, flightCurve, flightTrail, frame: 0, elapsed: 0, flightStart: -100, rotationX: -0.16, rotationY: 0.35, targetX: -0.16, targetY: 0.35, lastFrame: 0 };
     const art = $("#login-art");
     let drag = null;
     art.addEventListener("pointerdown", (event) => {
@@ -2198,8 +2222,9 @@ async function initLogin3D() {
       state.lastFrame = time;
       const elapsed = state.elapsed;
       const flightTime = elapsed - state.flightStart;
-      const flying = flightTime >= 0 && flightTime < 3.6;
-      const flightProgress = flying ? clamp(flightTime / 3.6, 0, 1) : 0;
+      const flying = flightTime >= 0 && flightTime < 5.2;
+      const flightProgress = flying ? clamp(flightTime / 5.2, 0, 1) : 0;
+      flightTrail.material.opacity = flying ? 0.08 + Math.sin(flightProgress * Math.PI) * 0.2 : 0.06;
       state.rotationX += (state.targetX - state.rotationX) * 0.07;
       state.rotationY += (state.targetY - state.rotationY) * 0.07;
       flock.rotation.x = state.rotationX;
@@ -2210,13 +2235,16 @@ async function initLogin3D() {
       bats.forEach((bat) => {
         const { model, base, phase, index } = bat;
         if (index === 0 && flying) {
-          const arc = Math.sin(flightProgress * Math.PI);
-          const lift = Math.sin(flightProgress * Math.PI * 2) * 0.16;
-          model.position.set(base.x + arc * 3.25, base.y + arc * 1.25 + lift, base.z + arc * 1.35);
-          model.rotation.y = 0.35 + arc * 0.85;
-          model.rotation.z = -arc * 0.12;
+          const point = flightCurve.getPointAt(flightProgress);
+          const tangent = flightCurve.getTangentAt(flightProgress);
+          model.position.copy(point);
+          model.rotation.y = 0.35 + Math.atan2(tangent.x, tangent.z) * 0.24;
+          model.rotation.z = Math.atan2(tangent.y, tangent.x) * 0.2;
+          model.rotation.x = -0.16 + tangent.y * 0.08;
         } else {
           model.position.set(base.x + Math.cos(elapsed * 0.65 + phase) * 0.05, base.y + Math.sin(elapsed * 0.9 + phase) * 0.09, base.z);
+          model.rotation.y += (0.35 - model.rotation.y) * 0.06;
+          model.rotation.z *= 0.94;
         }
         const flap = Math.sin(elapsed * (index === 0 && flying ? 13 : 3.4) + phase) * (index === 0 && flying ? 0.52 : 0.13);
         model.userData.leftWing.rotation.z = -0.08 - flap;
@@ -2420,6 +2448,13 @@ function startLoginCanvasFallback() {
   };
   draw();
 }
+function cubicPoint(t, p0, p1, p2, p3) {
+  const u = 1 - t;
+  return {
+    x: u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+    y: u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
+  };
+}
 function runEntryLoading() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const duration = reduced ? 500 : 3800;
@@ -2441,6 +2476,13 @@ function runEntryLoading() {
       $("#loading-message").textContent = stages[stageIndex][0];
       $("#loading-detail").textContent = stages[stageIndex][1];
       $$(".loading-nodes span").forEach((node, index) => node.classList.toggle("active", index <= stageIndex));
+      const pathT = eased;
+      const point = cubicPoint(pathT, [15, 132], [82, 24], [198, 30], [283, 55]);
+      const nextPoint = cubicPoint(Math.min(1, pathT + 0.012), [15, 132], [82, 24], [198, 30], [283, 55]);
+      const angle = Math.atan2(nextPoint.y - point.y, nextPoint.x - point.x) * 180 / Math.PI;
+      $(".loader-bat").setAttribute("transform", `translate(${point.x} ${point.y}) rotate(${angle}) translate(-48 -29)`);
+      const wingScale = 0.72 + Math.sin(now * 0.025) * 0.27;
+      $(".loader-wing-flap").setAttribute("transform", `translate(48 29) scale(1 ${wingScale}) translate(-48 -29)`);
       if (progress < 1) requestAnimationFrame(frame);
       else resolve();
     }
@@ -2502,6 +2544,7 @@ function initializeMicroInteractions() {
   document.addEventListener("pointerdown", (event) => {
     const button = event.target.closest(".button, .card-action, .tag-filter, .nav-item, .icon-button, .login-role, .login-enter");
     if (!button || button.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    button.classList.add("is-pressing");
     const rect = button.getBoundingClientRect();
     const ripple = document.createElement("span");
     ripple.className = "ripple";
@@ -2510,6 +2553,8 @@ function initializeMicroInteractions() {
     button.appendChild(ripple);
     setTimeout(() => ripple.remove(), 600);
   });
+  document.addEventListener("pointerup", () => $$(".is-pressing").forEach((button) => button.classList.remove("is-pressing")));
+  document.addEventListener("pointercancel", () => $$(".is-pressing").forEach((button) => button.classList.remove("is-pressing")));
   document.addEventListener("pointermove", (event) => {
     const art = $("#login-art");
     if (art && !$("#login-screen").classList.contains("hidden")) {
@@ -2595,14 +2640,16 @@ function initializeFocusBat() {
     }
     const delta = focusLastFrame ? Math.min(50, time - focusLastFrame) : 16;
     focusLastFrame = time;
-    const bursting = time - focusBurstAt < 2200;
-    if (!reduced && currentView === "board" && $("#login-screen").classList.contains("hidden")) focusProgress += delta * (bursting ? 0.00048 : 0.00012);
+    const bursting = time - focusBurstAt < 2600;
+    if (bursting) focusProgress = clamp((time - focusBurstAt) / 2600, 0, 1);
+    else if (!reduced && currentView === "board" && $("#login-screen").classList.contains("hidden")) focusProgress += delta * 0.00012;
     const t = focusProgress % 1;
-    const one = 1 - t;
-    const x = one * one * 16 + 2 * one * t * 107 + t * t * 226;
-    const y = one * one * 125 + 2 * one * t * 5 + t * t * 63;
-    const dx = 2 * one * 91 + 2 * t * 119;
-    const dy = 2 * one * -120 + 2 * t * 58;
+    const point = cubicPoint(t, [16, 125], [70, 5], [175, 25], [226, 63]);
+    const next = cubicPoint(Math.min(1, t + 0.012), [16, 125], [70, 5], [175, 25], [226, 63]);
+    const x = point.x;
+    const y = point.y;
+    const dx = next.x - point.x;
+    const dy = next.y - point.y;
     const angle = Math.atan2(dy, dx) * 180 / Math.PI;
     const flap = bursting ? Math.sin(time * 0.018) * 0.18 : Math.sin(time * 0.004) * 0.04;
     bat.setAttribute("transform", `translate(${x} ${y}) rotate(${angle}) scale(${1 + flap} ${1 - flap * 0.45})`);
