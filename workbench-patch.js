@@ -121,7 +121,10 @@
         void view.offsetWidth;
         view.classList.add("wb-view-enter");
         viewAnimationTimer = window.setTimeout(() => view.classList.remove("wb-view-enter"), 390);
-        if (view.id === "view-board") startProgressRing();
+        if (view.id === "view-board") {
+          startProgressRing();
+          if (!batFrame) batFrame = requestAnimationFrame(animateBat);
+        }
       });
     });
   }
@@ -190,6 +193,71 @@
     progressFrame = requestAnimationFrame(frame);
   }
 
+  function makeBatAuraSprite() {
+    const sprite = document.createElement("canvas");
+    sprite.width = 256;
+    sprite.height = 256;
+    const ctx = sprite.getContext("2d");
+    const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 126);
+    gradient.addColorStop(0, "rgba(184,203,224,.52)");
+    gradient.addColorStop(0.3, "rgba(184,203,224,.28)");
+    gradient.addColorStop(0.66, "rgba(203,221,240,.09)");
+    gradient.addColorStop(1, "rgba(203,221,240,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 256, 256);
+    return sprite;
+  }
+
+  function drawBatBloom(prepared, time) {
+    const ctx = prepared.bloomContext;
+    if (!ctx) return;
+    ctx.clearRect(0, 0, 480, 330);
+    const breath = 0.5 + Math.sin(time * 0.0014) * 0.5;
+    const auraSize = 150 + breath * 12;
+    ctx.globalAlpha = 0.28 + breath * 0.06;
+    ctx.drawImage(prepared.aura, 240 - auraSize / 2, 165 - auraSize / 2, auraSize, auraSize);
+    ctx.globalAlpha = 1;
+    if (batFlight) {
+      const raw = clampNumber((time - batFlight.started) / batFlight.duration, 0, 1);
+      for (let layer = 0; layer < 3; layer += 1) {
+        const local = clampNumber((raw - layer * 0.055) / 0.86, 0, 1);
+        if (local <= 0 || local >= 1) continue;
+        const envelope = Math.sin(local * Math.PI);
+        const radius = 28 + local * (150 + layer * 18);
+        for (let petal = 0; petal < 6; petal += 1) {
+          const angle = petal / 6 * Math.PI * 2 + layer * 0.31 + time * 0.00004 * (layer % 2 ? -1 : 1);
+          ctx.save();
+          ctx.translate(240, 165);
+          ctx.rotate(angle);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(radius * 0.16, -radius * 0.28, radius * 0.76, -radius * 0.24, radius, 0);
+          ctx.bezierCurveTo(radius * 0.76, radius * 0.24, radius * 0.16, radius * 0.28, 0, 0);
+          ctx.fillStyle = `rgba(184,203,224,${envelope * (0.08 + layer * 0.02)})`;
+          ctx.strokeStyle = `rgba(148,174,199,${envelope * (0.25 + layer * 0.035)})`;
+          ctx.lineWidth = 0.75;
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+      const dustEnvelope = Math.sin(raw * Math.PI);
+      ctx.beginPath();
+      for (let index = 0; index < 22; index += 1) {
+        const angle = index * 2.399963 + time * 0.00008;
+        const distance = 24 + (18 + (index * 19) % 145) * raw;
+        const x = 240 + Math.cos(angle) * distance;
+        const y = 165 + Math.sin(angle) * distance * 0.66 - raw * 10;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(angle) * (3 + index % 4), y + Math.sin(angle) * (3 + index % 4));
+      }
+      ctx.strokeStyle = `rgba(148,174,199,${dustEnvelope * 0.34})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function prepareBat() {
     if (batElements?.visual.isConnected && batElements.bat.isConnected) return batElements;
     const visual = document.querySelector(".focus-visual");
@@ -227,9 +295,31 @@
         flap.append(use);
       }
     }
+    let effects = visual.querySelector(".wb-bat-effects");
+    if (!effects) {
+      effects = document.createElement("div");
+      effects.className = "wb-bat-effects";
+      effects.setAttribute("aria-hidden", "true");
+      visual.insertBefore(effects, svg);
+    }
+    let bloom = effects.querySelector(".wb-bloom-canvas");
+    if (!bloom) {
+      bloom = document.createElement("canvas");
+      bloom.className = "wb-bloom-canvas";
+      effects.append(bloom);
+    }
+    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+    const pixelWidth = Math.round(480 * ratio);
+    const pixelHeight = Math.round(330 * ratio);
+    if (bloom.width !== pixelWidth || bloom.height !== pixelHeight) {
+      bloom.width = pixelWidth;
+      bloom.height = pixelHeight;
+    }
+    const bloomContext = bloom.getContext("2d", { alpha: true, desynchronized: true });
+    bloomContext.setTransform(ratio, 0, 0, ratio, 0, 0);
     bat.style.stroke = "";
     bat.style.filter = "";
-    batElements = { visual, bat, flap: bat.querySelector(".wb-bat-flap") };
+    batElements = { visual, bat, flap: bat.querySelector(".wb-bat-flap"), effects, bloomContext, aura: makeBatAuraSprite() };
     return batElements;
   }
 
@@ -253,32 +343,7 @@
 
   function spawnBatEffects(visual) {
     const version = ++batEffectVersion;
-    visual.querySelector(".wb-bat-effects")?.remove();
-    const layer = document.createElement("div");
-    layer.className = "wb-bat-effects";
-    layer.setAttribute("aria-hidden", "true");
-    for (let index = 0; index < 3; index += 1) {
-      const ripple = document.createElement("span");
-      ripple.className = "wb-sonar-ripple";
-      ripple.style.setProperty("--wb-delay", `${index * 230}ms`);
-      layer.append(ripple);
-    }
-    for (let index = 0; index < 20; index += 1) {
-      const particle = document.createElement("i");
-      const angle = index * 2.399963;
-      const distance = 42 + (index % 6) * 16;
-      particle.className = "wb-star-dust";
-      particle.style.setProperty("--wb-dx", `${Math.cos(angle) * distance}px`);
-      particle.style.setProperty("--wb-dy", `${Math.sin(angle) * distance * 0.7}px`);
-      particle.style.setProperty("--wb-delay", `${(index % 7) * 55}ms`);
-      particle.style.setProperty("--wb-size", `${2 + (index % 3)}px`);
-      layer.append(particle);
-    }
-    visual.append(layer);
-    visual.classList.remove("wb-bat-active");
-    void visual.offsetWidth;
     visual.classList.add("wb-bat-active");
-    window.setTimeout(() => layer.remove(), 3300);
     window.setTimeout(() => {
       if (version === batEffectVersion) visual.classList.remove("wb-bat-active");
     }, 2850);
@@ -348,8 +413,9 @@
         const wingX = 1 + (1 - wingScale) * 0.12;
         flap.setAttribute("transform", `translate(33 20) scale(${wingX.toFixed(3)} ${wingScale.toFixed(3)}) translate(-33 -20)`);
       }
+      drawBatBloom(prepared, time);
     }
-    batFrame = requestAnimationFrame(animateBat);
+    if (batFlight || (!document.hidden && boardVisible())) batFrame = requestAnimationFrame(animateBat);
   }
 
   function setupCardObserver() {
@@ -389,18 +455,20 @@
     parallaxFrame = 0;
     if (!desktop.matches || !boardVisible()) return;
     const viewportCenter = window.innerHeight / 2;
+    const writes = [];
     document.querySelectorAll("#view-board .task-card").forEach((card) => {
       const rect = card.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > window.innerHeight) return;
       const offset = Math.round(clampNumber((rect.top + rect.height / 2 - viewportCenter) * -0.014, -6, 6));
-      card.style.setProperty("--wb-parallax", `${offset}px`);
+      writes.push([card, "--wb-parallax", `${offset}px`]);
     });
     const focus = document.querySelector(".focus-panel");
     if (focus) {
       const rect = focus.getBoundingClientRect();
       const offset = Math.round(clampNumber((rect.top + rect.height / 2 - viewportCenter) * -0.018, -8, 8));
-      focus.style.setProperty("--wb-header-parallax", `${offset}px`);
+      writes.push([focus, "--wb-header-parallax", `${offset}px`]);
     }
+    writes.forEach(([element, property, value]) => element.style.setProperty(property, value));
   }
 
   function scheduleParallax() {
@@ -768,7 +836,7 @@
         }
       });
     });
-    document.querySelectorAll(".view, #login-screen").forEach((element) => viewObserver.observe(element, { attributes: true, attributeFilter: ["class"] }));
+    viewObserver.observe(document.getElementById("login-screen"), { attributes: true, attributeFilter: ["class"] });
 
     const contentObserver = new MutationObserver(scheduleCardScan);
     document.querySelectorAll("#col-open, #col-progress, #col-done, #my-work-list").forEach((list) => {

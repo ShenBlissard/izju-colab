@@ -115,7 +115,7 @@ svg {
   position: fixed;
   z-index: -1;
   border-radius: 50%;
-  filter: blur(10px);
+  filter: none;
   pointer-events: none;
 }
 
@@ -3538,19 +3538,19 @@ body.login-open {
   width: 55vw;
   height: 55vw;
   border-radius: 50%;
-  filter: blur(90px);
+  filter: none;
   opacity: 0.23;
   animation: auroraDrift 12s ease-in-out infinite alternate;
 }
 
 .aurora-a {
   inset: -22% auto auto -10%;
-  background: #367f70;
+  background: radial-gradient(circle, rgba(54,127,112,.72) 0%, rgba(54,127,112,0) 70%);
 }
 
 .aurora-b {
   inset: auto -18% -35% auto;
-  background: #355b82;
+  background: radial-gradient(circle, rgba(53,91,130,.72) 0%, rgba(53,91,130,0) 70%);
   animation-delay: -5s;
 }
 
@@ -3737,8 +3737,8 @@ body.login-open {
   top: -110px;
   left: -50px;
   border-radius: 50%;
-  background: rgba(220, 250, 240, 0.13);
-  filter: blur(20px);
+  background: radial-gradient(ellipse, rgba(220,250,240,.2) 0%, rgba(220,250,240,0) 70%);
+  filter: none;
   transform: rotate(-20deg);
   pointer-events: none;
 }
@@ -4241,9 +4241,9 @@ body { background: #f8fafc; color: var(--ink); }
 
 .login-screen { color: #1b2530; background: #edf1f5; }
 .login-noise { opacity: 0.055; mix-blend-mode: multiply; }
-.login-aurora { opacity: 0.2; filter: blur(110px); }
-.aurora-a { background: #a7c3dc; }
-.aurora-b { background: #c5badb; }
+.login-aurora { opacity: 0.2; filter: none; }
+.aurora-a { background: radial-gradient(circle, rgba(167,195,220,.72) 0%, rgba(167,195,220,0) 70%); }
+.aurora-b { background: radial-gradient(circle, rgba(197,186,219,.72) 0%, rgba(197,186,219,0) 70%); }
 .login-brand strong { color: #223140; }
 .login-brand small { color: #8796a5; }
 .login-brand .brand-mark { background: rgba(255, 255, 255, 0.28); border-color: rgba(255, 255, 255, 0.55); }
@@ -4591,7 +4591,7 @@ body.login-open { position: fixed; inset: 0; width: 100%; height: 100%; overflow
   .login-shell { min-height: 100%; }
 }
 
-.login-screen::before { content: ""; position: fixed; z-index: 0; inset: -30%; pointer-events: none; background: radial-gradient(ellipse at 22% 30%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 38%), radial-gradient(ellipse at 74% 22%, rgba(190,211,230,.72) 0%, rgba(190,211,230,0) 42%), radial-gradient(ellipse at 52% 82%, rgba(220,213,233,.58) 0%, rgba(220,213,233,0) 40%), radial-gradient(ellipse at 78% 78%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 35%); filter: blur(42px); animation: cssLiquid 15s ease-in-out infinite alternate; }
+.login-screen::before { content: ""; position: fixed; z-index: 0; inset: -30%; pointer-events: none; background: radial-gradient(ellipse at 22% 30%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 38%), radial-gradient(ellipse at 74% 22%, rgba(190,211,230,.72) 0%, rgba(190,211,230,0) 42%), radial-gradient(ellipse at 52% 82%, rgba(220,213,233,.58) 0%, rgba(220,213,233,0) 40%), radial-gradient(ellipse at 78% 78%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 35%); filter: none; animation: cssLiquid 15s ease-in-out infinite alternate; }
 #login-canvas { z-index: 1; opacity: .62; }
 .button:hover:not(:disabled), .card-action:hover:not(:disabled), .tag-filter:hover:not(:disabled), .login-role:hover, .my-work-card:hover { transform: none; }
 .task-card:hover { transform: translateY(var(--parallax-y)); box-shadow: 0 10px 28px rgba(48, 69, 89, 0.07), inset 0 1px rgba(255, 255, 255, 0.75); }

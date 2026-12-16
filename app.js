@@ -323,41 +323,18 @@ function closeModal(id) {
   if (!$(".modal-backdrop:not(.hidden)")) document.body.style.overflow = "";
   lastFocusedElement?.focus?.();
 }
-let activeViewTransition = null;
 function switchView(view) {
   if (view === "analytics" && currentRole !== "admin") {
     showToast("贡献度中心仅在管理员视角开放", "error");
     view = "board";
   }
-  const reduced = false;
-  const apply = () => {
-    currentView = view;
-    $$(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
-    $$(".nav-item").forEach((button) => button.classList.toggle("active", button.dataset.nav === view));
-    if (typeof updateNavThumb === "function") updateNavThumb();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    if (view === "roadmap") renderLabBooks();
-    if (view === "analytics") renderAnalytics();
-  };
-  const animateChildren = () => {
-    if (reduced) return;
-    const activeView = $(`#view-${view}`);
-    activeView.animate([{ opacity: 0, transform: "translateY(20px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 520, easing: "cubic-bezier(.22,1,.36,1)" });
-    Array.from(activeView.children).forEach((child, index) => child.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 500, delay: index * 85, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
-  };
-  if (!reduced && typeof document.startViewTransition === "function") {
-    try {
-      if (activeViewTransition) activeViewTransition.skipToEnd();
-      activeViewTransition = document.startViewTransition(apply);
-      activeViewTransition.updateCallbackDone.then(animateChildren, animateChildren);
-    } catch {
-      apply();
-      animateChildren();
-    }
-  } else {
-    apply();
-    animateChildren();
-  }
+  currentView = view;
+  $$(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
+  $$(".nav-item").forEach((button) => button.classList.toggle("active", button.dataset.nav === view));
+  if (typeof updateNavThumb === "function") updateNavThumb();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  if (view === "roadmap") renderLabBooks();
+  if (view === "analytics") renderAnalytics();
 }
 function setRole(role, notify = true) {
   currentRole = role;
@@ -2018,10 +1995,18 @@ function bindEvents() {
     tooltip.textContent = `${cell.dataset.date} · ${cell.dataset.hours} 小时有效投入`;
     tooltip.classList.remove("hidden");
   });
+  let heatPointerFrame = 0;
+  const heatPointer = { x: 0, y: 0 };
   $("#heatmap-grid").addEventListener("mousemove", (event) => {
-    const tooltip = $("#heat-tooltip");
-    tooltip.style.left = `${Math.min(window.innerWidth - 225, event.clientX + 12)}px`;
-    tooltip.style.top = `${Math.max(8, event.clientY - 40)}px`;
+    heatPointer.x = event.clientX;
+    heatPointer.y = event.clientY;
+    if (heatPointerFrame) return;
+    heatPointerFrame = requestAnimationFrame(() => {
+      heatPointerFrame = 0;
+      const tooltip = $("#heat-tooltip");
+      tooltip.style.left = `${Math.min(window.innerWidth - 225, heatPointer.x + 12)}px`;
+      tooltip.style.top = `${Math.max(8, heatPointer.y - 40)}px`;
+    });
   });
   $("#heatmap-grid").addEventListener("mouseout", () => $("#heat-tooltip").classList.add("hidden"));
   document.addEventListener("keydown", (event) => {
@@ -2613,21 +2598,30 @@ function initializeMicroInteractions() {
   });
   document.addEventListener("pointerup", () => $$(".is-pressing").forEach((button) => button.classList.remove("is-pressing")));
   document.addEventListener("pointercancel", () => $$(".is-pressing").forEach((button) => button.classList.remove("is-pressing")));
+  let microPointerFrame = 0;
+  const microPointer = { x: 0, y: 0, target: null };
   document.addEventListener("pointermove", (event) => {
-    const art = $("#login-art");
-    if (art && !$("#login-screen").classList.contains("hidden")) {
-      const x = event.clientX / window.innerWidth - 0.5;
-      const y = event.clientY / window.innerHeight - 0.5;
-      art.style.setProperty("--ry", `${x * 13}deg`);
-      art.style.setProperty("--rx", `${-y * 10}deg`);
-      art.style.setProperty("--tx", `${x * 16}px`);
-      art.style.setProperty("--ty", `${y * 12}px`);
-    }
-    const card = event.target.closest(".task-card");
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-    card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    microPointer.x = event.clientX;
+    microPointer.y = event.clientY;
+    microPointer.target = event.target;
+    if (microPointerFrame) return;
+    microPointerFrame = requestAnimationFrame(() => {
+      microPointerFrame = 0;
+      const art = $("#login-art");
+      if (art && !$("#login-screen").classList.contains("hidden")) {
+        const x = microPointer.x / window.innerWidth - 0.5;
+        const y = microPointer.y / window.innerHeight - 0.5;
+        art.style.setProperty("--ry", `${x * 13}deg`);
+        art.style.setProperty("--rx", `${-y * 10}deg`);
+        art.style.setProperty("--tx", `${x * 16}px`);
+        art.style.setProperty("--ty", `${y * 12}px`);
+      }
+      const card = microPointer.target?.closest?.(".task-card");
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${microPointer.x - rect.left}px`);
+      card.style.setProperty("--my", `${microPointer.y - rect.top}px`);
+    });
   }, { passive: true });
   document.addEventListener("click", (event) => {
     const card = event.target.closest(".task-card");
@@ -2774,8 +2768,6 @@ function init() {
   renderAll();
   initializeReveal();
   initializeMicroInteractions();
-  initializeFocusBat();
-  window.addEventListener("scroll", scheduleCardParallax, { passive: true });
   initializeLogin();
   prewarmMemes();
   setTimeout(() => connectCloud(false), 250);

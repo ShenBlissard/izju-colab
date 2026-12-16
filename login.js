@@ -92,17 +92,18 @@ function addLoginSonar(x, y, strength = 0.75, spawn = true) {
 }
 function spawnLoginSplash(x, y, count) {
   if (!loginField) return;
-  for (let index = 0; index < count; index += 1) {
+  const born = performance.now();
+  const total = Math.min(count, Math.max(0, 280 - loginField.particles.length));
+  for (let index = 0; index < total; index += 1) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 1 + Math.random() * 2.6;
     loginField.particles.push({
       x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
       phase: Math.random() * Math.PI * 2, size: 3.5 + Math.random() * 6,
       alpha: 0.5 + Math.random() * 0.35, palette: index % glassPalette.length, charge: 0,
-      transient: true, born: performance.now()
+      transient: true, born, lifetime: 3000
     });
   }
-  if (loginField.particles.length > 440) loginField.particles.splice(0, loginField.particles.length - 440);
 }
 function stopLoginCanvas() {
   loginFieldGeneration += 1;
@@ -183,14 +184,23 @@ function installGlobalButtonPhysics() {
     const button = event.target?.closest?.("button, [role='button'], .role-control");
     if (button) button.classList.add("physical-button", "specular-active");
   }, true);
+  let buttonPointerFrame = 0;
+  const buttonPointer = { x: 0, y: 0, target: null };
   window.addEventListener("pointermove", (event) => {
-    const button = event.target?.closest?.("button, [role='button'], .role-control");
-    if (!button) return;
-    const rect = button.getBoundingClientRect();
-    button.style.setProperty("--spec-x", `${event.clientX - rect.left}px`);
-    button.style.setProperty("--spec-y", `${event.clientY - rect.top}px`);
-    button.style.setProperty("--mx", `${event.clientX - rect.left}px`);
-    button.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    buttonPointer.x = event.clientX;
+    buttonPointer.y = event.clientY;
+    buttonPointer.target = event.target;
+    if (buttonPointerFrame) return;
+    buttonPointerFrame = requestAnimationFrame(() => {
+      buttonPointerFrame = 0;
+      const button = buttonPointer.target?.closest?.("button, [role='button'], .role-control");
+      if (!button?.classList.contains("specular-active")) return;
+      const rect = button.getBoundingClientRect();
+      button.style.setProperty("--spec-x", `${buttonPointer.x - rect.left}px`);
+      button.style.setProperty("--spec-y", `${buttonPointer.y - rect.top}px`);
+      button.style.setProperty("--mx", `${buttonPointer.x - rect.left}px`);
+      button.style.setProperty("--my", `${buttonPointer.y - rect.top}px`);
+    });
   }, { passive: true });
   window.addEventListener("pointerout", (event) => {
     const button = event.target?.closest?.("button, [role='button'], .role-control");
@@ -202,27 +212,204 @@ function installGlobalButtonPhysics() {
   window.addEventListener("pointerup", releaseSpecular, true);
   window.addEventListener("pointercancel", releaseSpecular, true);
 }
+function loginLife(particle, time) {
+  const age = Math.max(0, time - particle.born);
+  const lifetime = particle.lifetime || 3000;
+  const enter = Math.sin(clamp(age / 480, 0, 1) * Math.PI * 0.5);
+  const exit = Math.sin(clamp((lifetime - age) / 1200, 0, 1) * Math.PI * 0.5);
+  return { alpha: enter * exit, size: enter * (0.86 + exit * 0.14), alive: age < lifetime };
+}
+function resetLoginParticle(particle, time, width, height) {
+  particle.x = Math.random() * width;
+  particle.y = Math.random() * height;
+  particle.vx = (Math.random() - 0.5) * 0.4;
+  particle.vy = (Math.random() - 0.5) * 0.4;
+  particle.born = time;
+  particle.lifetime = 22000 + Math.random() * 10000;
+  particle.charge = 0;
+}
+function dnaStrandPoint(step, strand, time, centerX, centerY, scale) {
+  const unit = step / 55;
+  const angle = unit * Math.PI * 4 + time * 0.72 + strand * Math.PI;
+  const radialX = Math.cos(angle) * 70;
+  const z = Math.sin(angle) * 70;
+  const perspective = 320 / (320 - z);
+  return {
+    x: centerX + radialX * perspective * scale,
+    y: centerY + (unit - 0.5) * 270 * scale + radialX * 0.12 * scale,
+    depth: (Math.sin(angle) + 1) * 0.5,
+    size: clamp(perspective, 0.72, 1.35)
+  };
+}
+function rosettePoint(theta, layer, time, centerX, centerY, scale) {
+  const radius = (62 + 54 * Math.cos(5 * theta + layer * 0.16) + Math.sin(theta * 10 + time * 0.4) * 5) * (0.82 + layer * 0.12) * scale;
+  return { x: centerX + Math.cos(theta) * radius, y: centerY + Math.sin(theta) * radius * 0.72 };
+}
 function morphPoint(index, total, pattern, centerX, centerY, time, scale) {
-  const unit = index / Math.max(1, total - 1);
   if (pattern === 0) {
-    const strand = index % 2 === 0 ? -1 : 1;
-    const angle = unit * Math.PI * 4 + time * 0.55;
-    return { x: centerX + Math.sin(angle) * 58 * strand * scale, y: centerY + (unit - 0.5) * 220 * scale };
+    if (index < 112) {
+      const point = dnaStrandPoint(Math.floor(index / 2), index % 2, time, centerX, centerY, scale);
+      return { x: point.x, y: point.y, size: point.size, alpha: 0.7 + point.depth * 0.3 };
+    }
+    const slot = index - 112;
+    const rung = slot % 28;
+    const rows = Math.max(1, Math.ceil((total - 112) / 28));
+    const fraction = (Math.floor(slot / 28) + 1) / (rows + 1);
+    const a = dnaStrandPoint(rung * 2, 0, time, centerX, centerY, scale);
+    const b = dnaStrandPoint(rung * 2, 1, time, centerX, centerY, scale);
+    return { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction, size: 0.62, alpha: 0.62 };
   }
   if (pattern === 1) {
-    const ring = 30 + Math.floor(index / 24) * 16;
-    const angle = (index % 24) / 24 * Math.PI * 2 + time * 0.28;
-    return { x: centerX + Math.cos(angle) * ring * scale, y: centerY + Math.sin(angle) * ring * scale };
+    const outer = index % 2 === 0;
+    const unit = Math.floor(index / 2) / Math.max(1, Math.ceil(total / 2) - 1);
+    const staticAngle = unit * Math.PI * 2;
+    const angle = staticAngle + time * 0.22;
+    const highlighted = staticAngle < 0.62 || (staticAngle > 2.05 && staticAngle < 2.72) || (staticAngle > 4.18 && staticAngle < 4.92);
+    const radius = (outer ? 110 : 88) * scale;
+    return {
+      x: centerX + Math.cos(angle) * radius,
+      y: centerY + Math.sin(angle) * radius * 0.82,
+      size: highlighted ? 1.18 : 0.72,
+      alpha: highlighted ? 1 : 0.46
+    };
   }
-  const side = index % 2 === 0 ? -1 : 1;
-  const t = (index % 120) / 119;
-  return { x: centerX + side * (24 + Math.sin(t * Math.PI) * 110) * scale, y: centerY + (Math.sin(t * Math.PI * 2) * 38 + (t - 0.5) * 58) * scale };
+  const layer = index % 3;
+  const unit = Math.floor(index / 3) / Math.max(1, Math.ceil(total / 3) - 1);
+  const point = rosettePoint(unit * Math.PI * 2 + time * 0.16, layer, time, centerX, centerY, scale);
+  return { ...point, size: 0.72 + layer * 0.12, alpha: 0.58 + layer * 0.14 };
+}
+function drawAmbientSpace(field, time) {
+  const { context: ctx, width, height, mouse } = field;
+  if (width < 1000) return;
+  const targetX = mouse.active ? mouse.x / width - 0.5 : 0;
+  const targetY = mouse.active ? mouse.y / height - 0.5 : 0;
+  field.parallax.x += (targetX - field.parallax.x) * 0.045;
+  field.parallax.y += (targetY - field.parallax.y) * 0.045;
+  const px = field.parallax.x;
+  const py = field.parallax.y;
+  const seconds = time * 0.001;
+  ctx.save();
+  for (let ribbon = 0; ribbon < 4; ribbon += 1) {
+    const baseY = height * (0.17 + ribbon * 0.205);
+    const left = -90;
+    const step = (width + 180) / 4;
+    const pointY = (x) => baseY + Math.sin(x * 0.0042 + seconds * 0.22 + ribbon * 1.4) * (18 + ribbon * 3) + py * (ribbon + 1) * 9 + (mouse.active ? Math.exp(-Math.pow((x - mouse.x) / 280, 2)) * (mouse.y - baseY) * 0.055 : 0);
+    ctx.beginPath();
+    ctx.moveTo(left + px * (ribbon + 1) * 9, pointY(left));
+    for (let segment = 0; segment < 4; segment += 1) {
+      const x0 = left + segment * step;
+      const x3 = x0 + step;
+      const y0 = pointY(x0);
+      const y3 = pointY(x3);
+      ctx.bezierCurveTo(x0 + step * 0.33 + px * 12, y0 + Math.sin(seconds * 0.3 + segment + ribbon) * 15, x0 + step * 0.66 - px * 12, y3 - Math.sin(seconds * 0.26 + segment) * 15, x3 + px * (ribbon + 1) * 9, y3);
+    }
+    ctx.strokeStyle = `rgba(148,174,199,${0.12 + ribbon * 0.02})`;
+    ctx.lineWidth = 0.8 + ribbon * 0.12;
+    ctx.stroke();
+  }
+  const rings = [
+    { x: width * 0.08, y: height * 0.2, r: 62 },
+    { x: width * 0.9, y: height * 0.76, r: 84 },
+    { x: width * 0.18, y: height * 0.84, r: 42 }
+  ];
+  rings.forEach((ring, index) => {
+    const x = ring.x - px * (16 + index * 5);
+    const y = ring.y - py * (13 + index * 4);
+    ctx.beginPath();
+    ctx.arc(x, y, ring.r, 0, Math.PI * 2);
+    ctx.arc(x, y, ring.r * 0.72, 0, Math.PI * 2);
+    ctx.strokeStyle = `rgba(148,174,199,${0.1 + index * 0.018})`;
+    ctx.lineWidth = 0.85;
+    ctx.stroke();
+    ctx.beginPath();
+    for (let tick = 0; tick < 24; tick += 1) {
+      const angle = tick / 24 * Math.PI * 2 + seconds * 0.018 * (index % 2 ? -1 : 1);
+      const inner = ring.r + (tick % 6 === 0 ? -5 : -2);
+      ctx.moveTo(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner);
+      ctx.lineTo(x + Math.cos(angle) * (ring.r + 3), y + Math.sin(angle) * (ring.r + 3));
+    }
+    ctx.moveTo(x - 9, y);
+    ctx.lineTo(x + 9, y);
+    ctx.moveTo(x, y - 9);
+    ctx.lineTo(x, y + 9);
+    ctx.strokeStyle = "rgba(120,147,176,.13)";
+    ctx.stroke();
+  });
+  ctx.restore();
+}
+function drawMorphDetails(field, time) {
+  if (!field.morph || field.charge.active) return;
+  const { context: ctx, width, height, morph } = field;
+  const elapsed = Math.max(0, (time - morph.start) * 0.001);
+  const strength = clamp((elapsed - 0.25) / 0.55, 0, 1) * (1 - clamp((elapsed - 3.4) / 0.75, 0, 1));
+  if (strength <= 0) return;
+  const scale = Math.min(width, height) / 560;
+  ctx.save();
+  ctx.globalAlpha = strength;
+  if (morph.pattern === 0) {
+    for (let rung = 0; rung < 28; rung += 1) {
+      const a = dnaStrandPoint(rung * 2, 0, elapsed, morph.centerX, morph.centerY, scale);
+      const b = dnaStrandPoint(rung * 2, 1, elapsed, morph.centerX, morph.centerY, scale);
+      const depth = (a.depth + b.depth) * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.strokeStyle = `rgba(120,147,176,${0.22 + depth * 0.32})`;
+      ctx.lineWidth = 0.75 + depth * 0.45;
+      ctx.stroke();
+    }
+  } else if (morph.pattern === 1) {
+    const rotation = elapsed * 0.22;
+    ctx.beginPath();
+    ctx.ellipse(morph.centerX, morph.centerY, 110 * scale, 110 * scale * 0.82, 0, 0, Math.PI * 2);
+    ctx.ellipse(morph.centerX, morph.centerY, 88 * scale, 88 * scale * 0.82, 0, 0, Math.PI * 2);
+    ctx.strokeStyle = "rgba(120,147,176,.16)";
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    const arcs = [[0, 0.62, "ORI"], [2.05, 2.72, "PROMOTER"], [4.18, 4.92, "GAL8"]];
+    ctx.font = "8px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign = "center";
+    arcs.forEach(([start, end, label], index) => {
+      ctx.beginPath();
+      ctx.ellipse(morph.centerX, morph.centerY, 110 * scale, 110 * scale * 0.82, 0, start + rotation, end + rotation);
+      ctx.strokeStyle = `rgba(${index === 2 ? "120,147,176" : "148,174,199"},.48)`;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      const middle = (start + end) * 0.5 + rotation;
+      ctx.fillStyle = "rgba(120,147,176,.64)";
+      ctx.fillText(label, morph.centerX + Math.cos(middle) * 137 * scale, morph.centerY + Math.sin(middle) * 112 * scale);
+    });
+    ctx.beginPath();
+    for (let tick = 0; tick < 48; tick += 1) {
+      const angle = tick / 48 * Math.PI * 2 + rotation;
+      const inner = 116 * scale;
+      const outer = (tick % 6 === 0 ? 126 : 121) * scale;
+      ctx.moveTo(morph.centerX + Math.cos(angle) * inner, morph.centerY + Math.sin(angle) * inner * 0.82);
+      ctx.lineTo(morph.centerX + Math.cos(angle) * outer, morph.centerY + Math.sin(angle) * outer * 0.82);
+    }
+    ctx.strokeStyle = "rgba(148,174,199,.26)";
+    ctx.lineWidth = 0.75;
+    ctx.stroke();
+  } else {
+    for (let layer = 0; layer < 3; layer += 1) {
+      ctx.beginPath();
+      for (let step = 0; step <= 150; step += 1) {
+        const point = rosettePoint(step / 150 * Math.PI * 2 + elapsed * 0.16, layer, elapsed, morph.centerX, morph.centerY, scale);
+        if (step === 0) ctx.moveTo(point.x, point.y);
+        else ctx.lineTo(point.x, point.y);
+      }
+      ctx.strokeStyle = `rgba(148,174,199,${0.1 + layer * 0.04})`;
+      ctx.lineWidth = 0.8 + layer * 0.12;
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 function startMorph(x, y) {
   if (!loginField) return;
   loginField.morph = { start: performance.now(), pattern: loginField.morphIndex % 3, centerX: x, centerY: y };
   loginField.morphIndex += 1;
-  $("#field-status").textContent = ["DNA HELIX · SPRING ASSEMBLY", "SONAR STAR · SPRING ASSEMBLY", "WING TOPOLOGY · SPRING ASSEMBLY"][loginField.morph.pattern];
+  $("#field-status").textContent = ["3D DNA · BASE-PAIR ASSEMBLY", "PLASMID VECTOR · ORI / PROMOTER / GAL8", "BIOSONAR ROSETTE · HARMONIC BLOOM"][loginField.morph.pattern];
 }
 function startLoginCanvas() {
   stopLoginCanvas();
@@ -237,6 +424,7 @@ function startLoginCanvas() {
     canvas, context, abort, running: true, frame: 0, width: 0, height: 0,
     particles: [], shockwaves: [], sprites: makeGlassSprites(),
     mouse: { x: 0, y: 0, previousX: 0, previousY: 0, vx: 0, vy: 0, active: false, lastMove: 0 },
+    parallax: { x: 0, y: 0 },
     charge: { active: false, x: 0, y: 0, start: 0, level: 0 },
     mode: "field", modeStart: 0, lastFrame: 0, lastLinkFrame: 0, lastCleanup: 0, linkPairs: [], trailSegments: [[], [], [], []], morph: null, morphIndex: 0, generation: loginFieldGeneration
   };
@@ -250,16 +438,26 @@ function startLoginCanvas() {
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const previousWidth = loginField.width;
+    const previousHeight = loginField.height;
     loginField.width = width;
     loginField.height = height;
-    const count = Math.min(160, Math.max(130, Math.round(width * height / 7000)));
-    loginField.particles = Array.from({ length: count }, (_, index) => ({
-      x: Math.random() * width, y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
-      phase: Math.random() * Math.PI * 2, size: 4 + Math.random() * 8,
-      alpha: 0.42 + Math.random() * 0.36, palette: index % glassPalette.length,
-      charge: 0, transient: false, born: 0
-    }));
+    if (!loginField.particles.length) {
+      const now = performance.now();
+      const count = Math.min(160, Math.max(130, Math.round(width * height / 7000)));
+      loginField.particles = Array.from({ length: count }, (_, index) => ({
+        x: Math.random() * width, y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
+        phase: Math.random() * Math.PI * 2, size: 4 + Math.random() * 8,
+        alpha: 0.42 + Math.random() * 0.36, palette: index % glassPalette.length,
+        charge: 0, transient: false, born: now - Math.random() * 360, lifetime: 22000 + Math.random() * 10000
+      }));
+    } else if (previousWidth && previousHeight) {
+      loginField.particles.forEach((particle) => {
+        particle.x *= width / previousWidth;
+        particle.y *= height / previousHeight;
+      });
+    }
   }
   function flowAt(x, y, time) {
     const a = x * 0.0048 + time * 0.2;
@@ -281,19 +479,21 @@ function startLoginCanvas() {
       return;
     }
     const seconds = time * 0.001;
+    drawAmbientSpace(field, time);
     const charge = field.charge;
     charge.level = charge.active ? clamp((time - charge.start) / 1900, 0, 1) : 0;
-    const fade = field.mode === "boids" ? 1 - clamp((Math.max(0, (time - field.modeStart) * 0.001) - 0.35) / 0.65, 0, 1) : 1;
+    const fade = field.mode === "boids" ? Math.sin((1 - clamp((time - field.modeStart) / 1200, 0, 1)) * Math.PI * 0.5) : 1;
     field.shockwaves = field.shockwaves.filter((wave) => time - wave.start < 1600);
     if (time - field.lastCleanup > 500) {
       field.lastCleanup = time;
-      const activeParticles = field.particles.filter((particle) => !particle.transient || time - particle.born <= 2600);
+      const activeParticles = field.particles.filter((particle) => !particle.transient || time - particle.born < particle.lifetime);
       if (activeParticles.length !== field.particles.length) {
         field.particles = activeParticles;
         field.linkPairs = [];
         field.lastLinkFrame = 0;
       }
     }
+    drawMorphDetails(field, time);
     for (const wave of field.shockwaves) {
       const elapsed = Math.max(0, (time - wave.start) * 0.001);
       const radius = elapsed * (240 + wave.strength * 100);
@@ -355,7 +555,12 @@ function startLoginCanvas() {
     const nextTrailSegments = glassPalette.map(() => []);
     for (let particleIndex = 0; particleIndex < field.particles.length; particleIndex += 1) {
       const particle = field.particles[particleIndex];
-      if (particle.transient && time - particle.born > 2600) continue;
+      if (!particle.transient && time - particle.born >= particle.lifetime) resetLoginParticle(particle, time, width, height);
+      let life = loginLife(particle, time);
+      if (!life.alive) continue;
+      let morphSize = 1;
+      let morphAlpha = 1;
+      let assembling = false;
       const flow = flowAt(particle.x, particle.y, seconds);
       let ax = flow.x * 0.012;
       let ay = flow.y * 0.012;
@@ -401,16 +606,22 @@ function startLoginCanvas() {
         const dx = particle.x - field.morph.centerX;
         const dy = particle.y - field.morph.centerY;
         const distance = Math.hypot(dx, dy) || 1;
-        if (elapsed < 0.25) {
+        if (elapsed < 0.28) {
           ax += dx / distance * 0.055;
           ay += dy / distance * 0.055;
-        } else if (elapsed < 1.7) {
+        } else if (elapsed < 4.7) {
           const target = morphPoint(particleIndex, field.particles.length, field.morph.pattern, field.morph.centerX, field.morph.centerY, elapsed, Math.min(width, height) / 560);
-          ax += (target.x - particle.x) * 0.018;
-          ay += (target.y - particle.y) * 0.018;
-        } else if (elapsed < 2.8) {
-          ax += dx / distance * 0.006 + flow.x * 0.008;
-          ay += dy / distance * 0.006 + flow.y * 0.008;
+          const visualBlend = elapsed < 3.4 ? 1 : 1 - clamp((elapsed - 3.4) / 1.3, 0, 1);
+          morphSize = 1 + (target.size - 1) * visualBlend;
+          morphAlpha = 1 + (target.alpha - 1) * visualBlend;
+          if (elapsed < 3.4) {
+            assembling = true;
+            ax += (target.x - particle.x) * 0.045;
+            ay += (target.y - particle.y) * 0.045;
+          } else {
+            ax += dx / distance * 0.006 + flow.x * 0.008;
+            ay += dy / distance * 0.006 + flow.y * 0.008;
+          }
         } else {
           field.morph = null;
           $("#field-status").textContent = "X-BAT · GLASS DROPLETS / CHEMOTAXIS FIELD";
@@ -451,9 +662,9 @@ function startLoginCanvas() {
         ax += dx / distance * 0.012 + Math.sin(particle.y * 0.008 + seconds) * 0.006;
         ay += dy / distance * 0.012 + Math.cos(particle.x * 0.006 + seconds) * 0.006;
       }
-      particle.vx = (particle.vx + ax) * (field.mode === "field" ? 0.965 : 0.985);
-      particle.vy = (particle.vy + ay) * (field.mode === "field" ? 0.965 : 0.985);
-      const maxSpeed = field.mode === "field" ? (charge.active ? 7.5 : 4.8) : 5.5;
+      particle.vx = (particle.vx + ax) * (field.mode === "field" ? (assembling ? 0.9 : 0.965) : 0.985);
+      particle.vy = (particle.vy + ay) * (field.mode === "field" ? (assembling ? 0.9 : 0.965) : 0.985);
+      const maxSpeed = field.morph && !charge.active ? 9.5 : field.mode === "field" ? (charge.active ? 7.5 : 4.8) : 5.5;
       const speed = Math.hypot(particle.vx, particle.vy);
       if (speed > maxSpeed) {
         particle.vx = particle.vx / speed * maxSpeed;
@@ -461,21 +672,23 @@ function startLoginCanvas() {
       }
       particle.x += particle.vx;
       particle.y += particle.vy;
-      if (particle.x < -25) particle.x = width + 25;
-      if (particle.x > width + 25) particle.x = -25;
-      if (particle.y < -25) particle.y = height + 25;
-      if (particle.y > height + 25) particle.y = -25;
-      const alpha = particle.alpha * fade;
-      if (speed > 0.15) {
+      if (!particle.transient && (particle.x < -25 || particle.x > width + 25 || particle.y < -25 || particle.y > height + 25)) {
+        resetLoginParticle(particle, time, width, height);
+        life = loginLife(particle, time);
+      }
+      const alpha = particle.alpha * fade * life.alpha * morphAlpha;
+      if (speed > 0.15 && life.alpha > 0.98) {
         const nx = particle.vx / speed;
         const ny = particle.vy / speed;
         const trail = Math.min(18, speed * 4);
         nextTrailSegments[particle.palette].push([particle.x - nx * trail, particle.y - ny * trail, particle.x, particle.y]);
       }
-      const size = particle.size * (1 + particle.charge * 0.6);
-      ctx.globalAlpha = Math.min(1, alpha + particle.charge * 0.35);
-      ctx.drawImage(field.sprites[particle.palette], particle.x - size, particle.y - size, size * 2, size * 2);
-      ctx.globalAlpha = 1;
+      const size = particle.size * (1 + particle.charge * 0.6) * life.size * morphSize;
+      if (life.alpha > 0 && size > 0.01) {
+        ctx.globalAlpha = Math.min(1, alpha + particle.charge * 0.35 * life.alpha);
+        ctx.drawImage(field.sprites[particle.palette], particle.x - size, particle.y - size, size * 2, size * 2);
+        ctx.globalAlpha = 1;
+      }
     }
     field.trailSegments = nextTrailSegments;
     if (!reduced) field.frame = requestAnimationFrame(drawFrame);
@@ -501,17 +714,19 @@ function startLoginCanvas() {
   function releaseCharge() {
     if (!loginField || !loginField.charge.active) return;
     const charge = loginField.charge;
-    const level = Math.max(0.28, charge.level);
-    addLoginSonar(charge.x, charge.y, 0.85 + level);
-    for (const particle of loginField.particles) {
-      const dx = particle.x - charge.x;
-      const dy = particle.y - charge.y;
-      const distance = Math.hypot(dx, dy) || 1;
-      const range = 250 + level * 230;
-      if (distance < range) {
-        const force = (1 - distance / range) * (1.5 + level * 3.5);
-        particle.vx += dx / distance * force + (-dy / distance) * force * 0.65;
-        particle.vy += dy / distance * force + (dx / distance) * force * 0.65;
+    const level = charge.level;
+    if (level > 0.08) {
+      addLoginSonar(charge.x, charge.y, 0.85 + level);
+      for (const particle of loginField.particles) {
+        const dx = particle.x - charge.x;
+        const dy = particle.y - charge.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const range = 250 + level * 230;
+        if (distance < range) {
+          const force = (1 - distance / range) * (1.5 + level * 3.5);
+          particle.vx += dx / distance * force + (-dy / distance) * force * 0.65;
+          particle.vy += dy / distance * force + (dx / distance) * force * 0.65;
+        }
       }
     }
     charge.active = false;
@@ -536,10 +751,18 @@ function startLoginCanvas() {
   }, { signal: abort.signal });
   window.addEventListener("pointerup", releaseCharge, { signal: abort.signal });
   window.addEventListener("pointercancel", releaseCharge, { signal: abort.signal });
+  let panelPointerFrame = 0;
+  const panelPointer = { x: 0, y: 0 };
   panel.addEventListener("pointermove", (event) => {
-    const rect = panel.getBoundingClientRect();
-    panel.style.setProperty("--card-x", `${event.clientX - rect.left}px`);
-    panel.style.setProperty("--card-y", `${event.clientY - rect.top}px`);
+    panelPointer.x = event.clientX;
+    panelPointer.y = event.clientY;
+    if (panelPointerFrame) return;
+    panelPointerFrame = requestAnimationFrame(() => {
+      panelPointerFrame = 0;
+      const rect = panel.getBoundingClientRect();
+      panel.style.setProperty("--card-x", `${panelPointer.x - rect.left}px`);
+      panel.style.setProperty("--card-y", `${panelPointer.y - rect.top}px`);
+    });
   }, { signal: abort.signal, passive: true });
   window.addEventListener("resize", () => {
     resize();
@@ -556,7 +779,7 @@ function runEntryTransition() {
     $("#entry-loading-percent").textContent = "0%";
     const start = performance.now();
     function frame(now) {
-      const progress = clamp((now - start) / 1100, 0, 1);
+      const progress = clamp((now - start) / 1200, 0, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const percent = Math.round(eased * 100);
       $("#entry-loading-fill").style.width = `${percent}%`;
