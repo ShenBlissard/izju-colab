@@ -847,9 +847,4 @@ body.login-open {
   transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), width 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .login-screen *, .login-screen *::before, .login-screen *::after {
-    animation: none !important;
-    transition-duration: 0.01ms !important;
-  }
-}
+

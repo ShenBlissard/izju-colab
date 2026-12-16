@@ -308,7 +308,7 @@ function openModal(id) {
   $(`#${id}`).classList.remove("hidden");
   document.body.style.overflow = "hidden";
   setTimeout(() => $(`#${id} .modal-header .icon-button, #${id} .celebration-close`)?.focus(), 50);
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!false) {
     const backdrop = $(`#${id}`);
     backdrop.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
     const card = backdrop.querySelector(".modal, .celebration-modal");
@@ -329,7 +329,7 @@ function switchView(view) {
     showToast("贡献度中心仅在管理员视角开放", "error");
     view = "board";
   }
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = false;
   const apply = () => {
     currentView = view;
     $$(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
@@ -1344,7 +1344,7 @@ function renderAtlasMap(fit = false) {
 }
 function animateAtlasView(targetPan, targetZoom, immediate = false) {
   if (atlasViewAnimation) cancelAnimationFrame(atlasViewAnimation);
-  if (immediate || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (immediate || false) {
     atlasPan = targetPan;
     atlasZoom = targetZoom;
     applyAtlasTransform();
@@ -1830,7 +1830,7 @@ function renderMeme() {
   $("#meme-caption").textContent = meme.caption;
 }
 function launchConfetti() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (false) return;
   $$(".confetti i").forEach((piece, index) => {
     piece.getAnimations().forEach((animation) => animation.cancel());
     const direction = index % 2 === 0 ? -1 : 1;
@@ -2395,7 +2395,7 @@ void main(){
     mouse.targetY = 1 - event.clientY / window.innerHeight;
   };
   window.addEventListener("pointermove", loginPointerHandler, { passive: true });
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = false;
   const resize = () => {
     const ratio = Math.min(window.devicePixelRatio || 1, 1.25);
     canvas.width = Math.round(window.innerWidth * ratio);
@@ -2431,7 +2431,7 @@ function startLoginCanvasFallback() {
   const canvas = $("#login-canvas");
   if (!canvas) return;
   const context = canvas.getContext("2d");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = false;
   const resize = () => {
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(window.innerWidth * ratio);
@@ -2514,7 +2514,7 @@ function closedCatmullPoint(t, points) {
 const loaderFlightPoints = [[35, 112], [90, 58], [198, 40], [258, 68], [195, 116], [88, 132]];
 const focusFlightPoints = [[18, 122], [65, 60], [160, 28], [220, 58], [170, 115], [70, 130]];
 function runEntryLoading() {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = false;
   const duration = reduced ? 500 : 3800;
   const stages = [
     ["正在校准低氧航线", "连接 X-BAT 项目上下文与今日任务"],
@@ -2601,7 +2601,7 @@ function initializeLogin() {
 function initializeMicroInteractions() {
   document.addEventListener("pointerdown", (event) => {
     const button = event.target.closest(".button, .card-action, .tag-filter, .nav-item, .icon-button, .login-role, .login-enter");
-    if (!button || button.disabled || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!button || button.disabled || false) return;
     button.classList.add("is-pressing");
     const rect = button.getBoundingClientRect();
     const ripple = document.createElement("span");
@@ -2642,7 +2642,7 @@ function animateProgressRing() {
   const target = milestoneProgress("m4");
   if (animateProgressRing.frame) cancelAnimationFrame(animateProgressRing.frame);
   progressAnimating = true;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (false) {
     progressAnimating = false;
     renderStats();
     return;
@@ -2689,7 +2689,7 @@ function initializeFocusBat() {
     }
   });
   const bat = $(".focus-bat");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = false;
   function frame(time) {
     if (document.hidden || currentView !== "board") {
       focusLastFrame = time;
@@ -2718,7 +2718,7 @@ function initializeFocusBat() {
   requestAnimationFrame(frame);
 }
 function observeTaskCards() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  if (false || !("IntersectionObserver" in window)) return;
   if (!cardObserver) {
     cardObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
@@ -2737,7 +2737,7 @@ function observeTaskCards() {
 }
 function updateCardParallax() {
   cardScrollFrame = null;
-  if (window.innerWidth <= 820 || window.matchMedia("(prefers-reduced-motion: reduce)").matches || currentView !== "board") return;
+  if (window.innerWidth <= 820 || false || currentView !== "board") return;
   $$(".task-card").forEach((card) => {
     const rect = card.getBoundingClientRect();
     if (rect.bottom < 0 || rect.top > window.innerHeight) return;

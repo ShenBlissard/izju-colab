@@ -342,71 +342,7 @@
   }
 }
 
-@media (min-width: 821px) and (prefers-reduced-motion: reduce) {
-  body::before {
-    animation: wbAmbientFlow 18s ease-in-out infinite alternate !important;
-  }
 
-  body::after {
-    animation: wbWhiteCurrent 13s linear infinite !important;
-  }
-
-  .ambient-one {
-    animation: wbAmbientOne 20s ease-in-out infinite !important;
-  }
-
-  .ambient-two {
-    animation: wbAmbientTwo 24s ease-in-out infinite !important;
-  }
-
-  .view.active.wb-view-enter {
-    animation: wbViewIn 350ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  }
-
-  .task-card.wb-card-visible {
-    animation: wbTaskIn 580ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
-  }
-
-  .focus-radar,
-  .focus-map-point,
-  .focus-interaction-dot,
-  .map-terrain path,
-  .inspector-orbit {
-    animation-iteration-count: infinite !important;
-  }
-
-  .app-header button:not(:disabled),
-  .app-header .role-control,
-  .main-shell button:not(:disabled),
-  .nav-item {
-    transition-duration: 180ms !important;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .focus-visual.wb-bat-active {
-    animation: wbBatField 2.7s ease-out both !important;
-  }
-
-  .wb-sonar-ripple {
-    animation: wbSonar 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-  }
-
-  .wb-star-dust {
-    animation: wbStarDust 1.7s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
-  }
-
-  body::before,
-  body::after,
-  .ambient,
-  .focus-radar,
-  .focus-map-point,
-  .focus-interaction-dot,
-  .map-terrain path,
-  .inspector-orbit {
-    animation: none !important;
-  }
-}
 
 .focus-visual,
 .focus-visual:hover,
@@ -581,4 +517,112 @@
 
 .focus-visual text {
   fill: #475569 !important;
+}
+
+body::before {
+  background: radial-gradient(ellipse at 18% 24%, rgba(219,234,254,.48) 0%, rgba(219,234,254,0) 38%), radial-gradient(ellipse at 78% 20%, rgba(204,251,241,.28) 0%, rgba(204,251,241,0) 38%), radial-gradient(ellipse at 52% 80%, rgba(224,231,255,.30) 0%, rgba(224,231,255,0) 40%), radial-gradient(ellipse at 82% 76%, rgba(255,255,255,.88) 0%, rgba(255,255,255,0) 35%) !important;
+  filter: blur(42px) !important;
+}
+
+.orbit-track {
+  stroke: rgba(148,163,184,0.15) !important;
+}
+
+.orbit-value {
+  stroke: url(#progress-muted-gradient) !important;
+  stroke-opacity: 0.88 !important;
+  filter: none !important;
+}
+
+.tag-filter {
+  color: #52657A !important;
+  background: rgba(255,255,255,0.48) !important;
+  border-color: rgba(255,255,255,0.72) !important;
+}
+
+.tag-filter.active {
+  color: #52657A !important;
+  background: rgba(255,255,255,0.66) !important;
+  box-shadow: inset 0 0 0 1px rgba(120,147,176,0.16), inset 0 1px 1px rgba(255,255,255,0.9) !important;
+}
+
+.stamp,
+.stamp.open,
+.stamp.progress,
+.stamp.done {
+  color: #8294A7 !important;
+  opacity: 0.56 !important;
+}
+
+.stamp.rejected-stamp {
+  color: #A88288 !important;
+  opacity: 0.56 !important;
+}
+
+.heat-cell[data-level="0"], .heat-legend i[data-level="0"] { background: #EEF2F6 !important; }
+.heat-cell[data-level="1"], .heat-legend i[data-level="1"] { background: #DCE5ED !important; }
+.heat-cell[data-level="2"], .heat-legend i[data-level="2"] { background: #BCCBDC !important; }
+.heat-cell[data-level="3"], .heat-legend i[data-level="3"] { background: #9AB0C5 !important; }
+.heat-cell[data-level="4"], .heat-legend i[data-level="4"] { background: #7893B0 !important; }
+.node-progress i { background: #94AEC9 !important; }
+.nav-item.active { color: #52657A !important; }
+
+.physical-button {
+  border: 1px solid rgba(255,255,255,0.85) !important;
+  background: linear-gradient(165deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.40) 50%, rgba(242,247,253,0.68) 100%) !important;
+  backdrop-filter: blur(22px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(190%) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.98), inset 0 -1.5px 2px rgba(120,147,176,0.16), inset 1px 0 1px rgba(255,255,255,0.75), 0 6px 16px -4px rgba(15,23,42,0.07) !important;
+}
+
+.physical-button::after {
+  background: radial-gradient(110px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.72), transparent 70%) !important;
+}
+
+.login-enter,
+.login-enter:hover {
+  border: 1px solid rgba(255,255,255,0.72) !important;
+  color: #F8FAFC !important;
+  background: linear-gradient(145deg, rgba(110,143,178,0.78), rgba(88,118,152,0.85)) !important;
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+  box-shadow: inset 0 1.5px 1.5px rgba(255,255,255,0.72), 0 10px 24px rgba(71,100,129,0.14) !important;
+}
+
+.focus-halo {
+  position: absolute;
+  z-index: 0;
+  left: 50%;
+  top: 50%;
+  width: 320px;
+  height: 320px;
+  display: block;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, rgba(125,162,204,0.36) 0%, rgba(147,182,218,0.25) 22%, rgba(176,203,230,0.11) 44%, rgba(203,221,240,0.02) 60%, rgba(255,255,255,0) 70%) !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  transform: translate(-50%, -50%) scale(0.96);
+  animation: haloBreathe 4.2s ease-in-out infinite;
+}
+
+.focus-visual:hover .focus-halo,
+.focus-visual.wb-bat-active .focus-halo {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+
+.focus-visual .focus-bat {
+  fill: url(#wb-bat-gradient) !important;
+  filter: none !important;
+  stroke: #C4D7EC !important;
+  stroke-width: 1.2 !important;
+  opacity: 0.94 !important;
+}
+
+@keyframes haloBreathe {
+  0%, 100% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.96); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
 }

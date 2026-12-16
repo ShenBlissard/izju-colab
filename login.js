@@ -13,7 +13,7 @@ const glassPalette = [
   { core: "255, 255, 255", glow: "203, 213, 225", rim: "148, 163, 184" }
 ];
 function jellyAnimate(element) {
-  if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!element || false) return;
   element.animate([
     { scale: "1 1", offset: 0 },
     { scale: "1.08 0.95", offset: 0.46 },
@@ -132,7 +132,7 @@ function makeGlassSprites() {
 function installGlobalButtonPhysics() {
   if (globalButtonPhysicsInstalled) return;
   globalButtonPhysicsInstalled = true;
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = false;
   window.addEventListener("pointerdown", (event) => {
     const button = event.target?.closest?.("button, [role='button'], .role-control");
     if (!button || button.disabled || reduced) return;
@@ -140,6 +140,8 @@ function installGlobalButtonPhysics() {
     button.classList.add("physical-button", "specular-active");
     button.style.setProperty("--spec-x", `${event.clientX - rect.left}px`);
     button.style.setProperty("--spec-y", `${event.clientY - rect.top}px`);
+    button.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    button.style.setProperty("--my", `${event.clientY - rect.top}px`);
     button.animate([
       { transform: "scale(1)", offset: 0 },
       { transform: "scale(0.95)", offset: 0.28 },
@@ -163,6 +165,8 @@ function installGlobalButtonPhysics() {
     const rect = button.getBoundingClientRect();
     button.style.setProperty("--spec-x", `${event.clientX - rect.left}px`);
     button.style.setProperty("--spec-y", `${event.clientY - rect.top}px`);
+    button.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    button.style.setProperty("--my", `${event.clientY - rect.top}px`);
   }, { passive: true });
   window.addEventListener("pointerout", (event) => {
     const button = event.target?.closest?.("button, [role='button'], .role-control");
@@ -176,7 +180,7 @@ function startLoginCanvas() {
   const panel = $("#login-panel");
   if (!canvas || !screen || !panel) return;
   const context = canvas.getContext("2d", { alpha: true, desynchronized: true });
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = false;
   const abort = new AbortController();
   loginField = {
     canvas, context, abort, running: true, frame: 0, width: 0, height: 0,
@@ -420,6 +424,7 @@ function startLoginCanvas() {
     charge.level = 0;
   }
   window.addEventListener("pointermove", (event) => updatePointer(event.clientX, event.clientY), { signal: abort.signal, passive: true });
+  window.addEventListener("mousemove", (event) => updatePointer(event.clientX, event.clientY), { signal: abort.signal, passive: true });
   window.addEventListener("touchmove", (event) => {
     const touch = event.touches[0];
     if (touch) updatePointer(touch.clientX, touch.clientY);
@@ -474,7 +479,7 @@ async function enterWorkspace() {
   $("#login-screen").classList.add("leaving");
   document.body.classList.add("workspace-entering");
   if (!cloudReady && !cloudConnecting) connectCloud(false);
-  await delay(window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 180 : 900);
+  await delay(false ? 180 : 900);
   stopLoginCanvas();
   $("#login-screen").classList.add("hidden");
   $("#login-screen").classList.remove("leaving", "complete");

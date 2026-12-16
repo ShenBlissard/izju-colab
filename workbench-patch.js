@@ -193,10 +193,10 @@
       gradient.setAttribute("y2", "100%");
       const dark = document.createElementNS(SVG_NS, "stop");
       dark.setAttribute("offset", "0%");
-      dark.setAttribute("stop-color", "#1E293B");
+      dark.setAttribute("stop-color", "#93B4D8");
       const blue = document.createElementNS(SVG_NS, "stop");
       blue.setAttribute("offset", "100%");
-      blue.setAttribute("stop-color", "#2563EB");
+      blue.setAttribute("stop-color", "#6E8FB2");
       gradient.append(dark, blue);
       defs.append(gradient);
     }
