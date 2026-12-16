@@ -323,21 +323,39 @@ function closeModal(id) {
   if (!$(".modal-backdrop:not(.hidden)")) document.body.style.overflow = "";
   lastFocusedElement?.focus?.();
 }
+let activeViewTransition = null;
 function switchView(view) {
   if (view === "analytics" && currentRole !== "admin") {
     showToast("贡献度中心仅在管理员视角开放", "error");
     view = "board";
   }
-  currentView = view;
-  $$(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
-  $$(".nav-item").forEach((button) => button.classList.toggle("active", button.dataset.nav === view));
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  if (view === "roadmap") renderLabBooks();
-  if (view === "analytics") renderAnalytics();
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const apply = () => {
+    currentView = view;
+    $$(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
+    $$(".nav-item").forEach((button) => button.classList.toggle("active", button.dataset.nav === view));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (view === "roadmap") renderLabBooks();
+    if (view === "analytics") renderAnalytics();
+  };
+  const animateChildren = () => {
+    if (reduced) return;
     const activeView = $(`#view-${view}`);
     activeView.animate([{ opacity: 0, transform: "translateY(20px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 520, easing: "cubic-bezier(.22,1,.36,1)" });
     Array.from(activeView.children).forEach((child, index) => child.animate([{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "translateY(0)" }], { duration: 500, delay: index * 85, easing: "cubic-bezier(.22,1,.36,1)", fill: "backwards" }));
+  };
+  if (!reduced && typeof document.startViewTransition === "function") {
+    try {
+      if (activeViewTransition) activeViewTransition.skipToEnd();
+      activeViewTransition = document.startViewTransition(apply);
+      activeViewTransition.updateCallbackDone.then(animateChildren, animateChildren);
+    } catch {
+      apply();
+      animateChildren();
+    }
+  } else {
+    apply();
+    animateChildren();
   }
 }
 function setRole(role, notify = true) {
@@ -1353,14 +1371,17 @@ function setAtlasLevel(level, anchor = null, immediate = false) {
   const previousZoom = atlasZoom;
   let anchorOffset = { x: 0, y: 0 };
   let nearestMilestoneId = anchor?.milestone || currentMilestone;
-  if (anchor && (!nearestMilestoneId || nearestMilestoneId === "all")) {
+  if (anchor) {
     const worldPoint = { x: (anchor.x - atlasPan.x) / atlasZoom, y: (anchor.y - atlasPan.y) / atlasZoom };
     const candidates = atlasWorld.nodes.filter((node) => node.type === "milestone");
-    const nearest = candidates.sort((a, b) => {
-      const da = Math.hypot(worldPoint.x - (a.x + a.w / 2), worldPoint.y - (a.y + a.h / 2));
-      const db = Math.hypot(worldPoint.x - (b.x + b.w / 2), worldPoint.y - (b.y + b.h / 2));
-      return da - db;
-    })[0];
+    let nearest = candidates.find((node) => node.id === nearestMilestoneId);
+    if (!nearest) {
+      nearest = candidates.sort((a, b) => {
+        const da = Math.hypot(worldPoint.x - (a.x + a.w / 2), worldPoint.y - (a.y + a.h / 2));
+        const db = Math.hypot(worldPoint.x - (b.x + b.w / 2), worldPoint.y - (b.y + b.h / 2));
+        return da - db;
+      })[0];
+    }
     if (nearest) {
       nearestMilestoneId = nearest.id;
       anchorOffset = { x: worldPoint.x - (nearest.x + nearest.w / 2), y: worldPoint.y - (nearest.y + nearest.h / 2) };
@@ -1385,12 +1406,19 @@ function setAtlasLevel(level, anchor = null, immediate = false) {
   };
   animateAtlasView(targetPan, targetZoom, immediate);
 }
+function zoomAtlasAt(targetZoom, anchor = null) {
+  const point = anchor || atlasDefaultAnchor();
+  const worldX = (point.x - atlasPan.x) / atlasZoom;
+  const worldY = (point.y - atlasPan.y) / atlasZoom;
+  const nextZoom = clamp(targetZoom, 0.32, 2.2);
+  animateAtlasView({ x: point.x - worldX * nextZoom, y: point.y - worldY * nextZoom }, nextZoom);
+}
 function atlasZoomIn(anchor = null) {
   if (atlasLevel < 2) setAtlasLevel(atlasLevel + 1, anchor || atlasDefaultAnchor());
-  else animateAtlasView(atlasPan, clamp(atlasZoom + 0.15, 0.32, 2.2));
+  else zoomAtlasAt(atlasZoom + 0.15, anchor);
 }
 function atlasZoomOut(anchor = null) {
-  if (atlasZoom > 1.05) animateAtlasView(atlasPan, clamp(atlasZoom - 0.15, 0.32, 2.2));
+  if (atlasZoom > 1.05) zoomAtlasAt(atlasZoom - 0.15, anchor);
   else if (atlasLevel > 0) setAtlasLevel(atlasLevel - 1, anchor || atlasDefaultAnchor());
   else fitAtlasMap();
 }
@@ -1497,13 +1525,13 @@ function bindAtlasInteractions() {
       const canChangeLevel = performance.now() - atlasLevelChangedAt > 280;
       if (canChangeLevel && ratio > 1.32 && atlasLevel < 2) {
         const rect = svg.getBoundingClientRect();
-        setAtlasLevel(atlasLevel + 1, { x: center.x - rect.left, y: center.y - rect.top, milestone: currentMilestone === "all" ? "m4" : currentMilestone }, true);
+        setAtlasLevel(atlasLevel + 1, { x: center.x - rect.left, y: center.y - rect.top, milestone: currentMilestone }, true);
         beginPinch();
         return;
       }
       if (canChangeLevel && ratio < 0.74 && atlasLevel > 0) {
         const rect = svg.getBoundingClientRect();
-        setAtlasLevel(atlasLevel - 1, { x: center.x - rect.left, y: center.y - rect.top, milestone: currentMilestone === "all" ? "m4" : currentMilestone }, true);
+        setAtlasLevel(atlasLevel - 1, { x: center.x - rect.left, y: center.y - rect.top, milestone: currentMilestone }, true);
         beginPinch();
         return;
       }
@@ -1786,9 +1814,18 @@ function handleMemeError(image) {
   image.replaceWith(fallback.firstElementChild);
 }
 window.handleMemeError = handleMemeError;
+function prewarmMemes() {
+  const preload = () => memes.forEach((meme) => {
+    const image = new Image();
+    image.decoding = "async";
+    image.src = meme.src;
+  });
+  if ("requestIdleCallback" in window) requestIdleCallback(preload, { timeout: 1800 });
+  else setTimeout(preload, 700);
+}
 function renderMeme() {
   const meme = memes[memeIndex];
-  $("#meme-frame").innerHTML = `<img id="meme-image" src="${meme.src}" alt="收工鼓励表情包" data-index="${memeIndex}" onerror="handleMemeError(this)">`;
+  $("#meme-frame").innerHTML = `<img id="meme-image" src="${meme.src}" alt="收工鼓励表情包" decoding="async" data-index="${memeIndex}" onerror="handleMemeError(this)">`;
   $("#meme-caption").textContent = meme.caption;
 }
 function launchConfetti() {
@@ -1796,10 +1833,12 @@ function launchConfetti() {
   $$(".confetti i").forEach((piece, index) => {
     piece.getAnimations().forEach((animation) => animation.cancel());
     const direction = index % 2 === 0 ? -1 : 1;
-    const x = direction * (55 + Math.random() * 170);
-    const y = 230 + Math.random() * 180;
+    const spread = Math.min(window.innerWidth * 0.46, 480);
+    const x = direction * (spread * 0.35 + Math.random() * spread * 0.65);
+    const y = window.innerHeight * (0.42 + Math.random() * 0.28);
     const rotation = (Math.random() - 0.5) * 850;
-    piece.style.left = `${47 + (Math.random() - 0.5) * 12}%`;
+    piece.style.left = `${50 + (Math.random() - 0.5) * 8}%`;
+    piece.style.top = `${Math.max(90, window.innerHeight * 0.28)}px`;
     piece.animate([
       { transform: "translate(0, -30px) rotate(0deg)", opacity: 0 },
       { transform: `translate(${x * 0.35}px, 65px) rotate(${rotation * 0.3}deg)`, opacity: 0.95, offset: 0.2 },
@@ -2072,8 +2111,8 @@ async function initLogin3D() {
     const fillLight = new THREE.PointLight(0xc4b9dc, 18, 20);
     fillLight.position.set(0, -3, 4);
     scene.add(fillLight);
-    const wingMaterial = new THREE.MeshPhysicalMaterial({ color: 0xa8bfd3, metalness: 0.06, roughness: 0.2, transmission: 0.72, thickness: 0.5, ior: 1.43, transparent: true, opacity: 0.88, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.2, side: THREE.DoubleSide });
-    const bodyMaterial = new THREE.MeshPhysicalMaterial({ color: 0x68869f, metalness: 0.2, roughness: 0.24, transmission: 0.18, thickness: 0.65, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.25 });
+    const wingMaterial = new THREE.MeshPhysicalMaterial({ color: 0xa8bfd3, metalness: 0.06, roughness: 0.2, transmission: 0.72, thickness: 0.5, ior: 1.43, transparent: true, opacity: 0.88, clearcoat: 1, clearcoatRoughness: 0.1, envMapIntensity: 1.2, iridescence: 0.22, iridescenceIOR: 1.35, specularIntensity: 1.1, side: THREE.DoubleSide });
+    const bodyMaterial = new THREE.MeshPhysicalMaterial({ color: 0x68869f, metalness: 0.16, roughness: 0.28, transmission: 0.18, thickness: 0.65, clearcoat: 1, clearcoatRoughness: 0.12, sheen: 0.35, sheenColor: 0xd6e1ed, sheenRoughness: 0.42, envMapIntensity: 1.25 });
     const boneMaterial = new THREE.LineBasicMaterial({ color: 0x5c7c97, transparent: true, opacity: 0.45 });
     function createWing(side) {
       const wing = new THREE.Group();
@@ -2128,11 +2167,11 @@ async function initLogin3D() {
         model.userData = { leftWing: model.getObjectByName("leftWing"), rightWing: model.getObjectByName("rightWing") };
       }
       const angle = index * 2.25;
-      const scale = index === 0 ? 0.74 : 0.12 + index * 0.025;
+      const scale = index === 0 ? 0.74 : 0.16 + index * 0.028;
       model.scale.setScalar(scale);
-      const base = index === 0 ? new THREE.Vector3(0, 0, 0.65) : new THREE.Vector3(Math.cos(angle) * (1.6 + index * 0.18), Math.sin(angle) * 1.15, -0.5 - index * 0.2);
+      const base = index === 0 ? new THREE.Vector3(0, 0, 0.65) : new THREE.Vector3(Math.cos(angle) * (1.15 + index * 0.13), Math.sin(angle) * 0.8, -0.3 - index * 0.13);
       model.position.copy(base);
-      model.rotation.set(-0.16, 0.35, index * 0.1);
+      model.rotation.set(-0.16 + index * 0.045, 0.35 + (index % 2 === 0 ? 0.18 : -0.32) * index, (index - 2) * 0.12);
       flock.add(model);
       bats.push({ model, base, phase: index * 1.27, scale, index });
     }
@@ -2455,6 +2494,24 @@ function cubicPoint(t, p0, p1, p2, p3) {
     y: u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
   };
 }
+function closedCatmullPoint(t, points) {
+  const count = points.length;
+  const scaled = ((t % 1) + 1) % 1 * count;
+  const index = Math.floor(scaled);
+  const u = scaled - index;
+  const p0 = points[(index - 1 + count) % count];
+  const p1 = points[index % count];
+  const p2 = points[(index + 1) % count];
+  const p3 = points[(index + 2) % count];
+  const u2 = u * u;
+  const u3 = u2 * u;
+  return {
+    x: 0.5 * (2 * p1[0] + (-p0[0] + p2[0]) * u + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3),
+    y: 0.5 * (2 * p1[1] + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3)
+  };
+}
+const loaderFlightPoints = [[35, 112], [90, 58], [198, 40], [258, 68], [195, 116], [88, 132]];
+const focusFlightPoints = [[18, 122], [65, 60], [160, 28], [220, 58], [170, 115], [70, 130]];
 function runEntryLoading() {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const duration = reduced ? 500 : 3800;
@@ -2477,8 +2534,8 @@ function runEntryLoading() {
       $("#loading-detail").textContent = stages[stageIndex][1];
       $$(".loading-nodes span").forEach((node, index) => node.classList.toggle("active", index <= stageIndex));
       const pathT = eased;
-      const point = cubicPoint(pathT, [15, 132], [82, 24], [198, 30], [283, 55]);
-      const nextPoint = cubicPoint(Math.min(1, pathT + 0.012), [15, 132], [82, 24], [198, 30], [283, 55]);
+      const point = closedCatmullPoint(pathT, loaderFlightPoints);
+      const nextPoint = closedCatmullPoint(pathT + 0.012, loaderFlightPoints);
       const angle = Math.atan2(nextPoint.y - point.y, nextPoint.x - point.x) * 180 / Math.PI;
       $(".loader-bat").setAttribute("transform", `translate(${point.x} ${point.y}) rotate(${angle}) translate(-48 -29)`);
       const wingScale = 0.72 + Math.sin(now * 0.025) * 0.27;
@@ -2644,8 +2701,8 @@ function initializeFocusBat() {
     if (bursting) focusProgress = clamp((time - focusBurstAt) / 2600, 0, 1);
     else if (!reduced && currentView === "board" && $("#login-screen").classList.contains("hidden")) focusProgress += delta * 0.00012;
     const t = focusProgress % 1;
-    const point = cubicPoint(t, [16, 125], [70, 5], [175, 25], [226, 63]);
-    const next = cubicPoint(Math.min(1, t + 0.012), [16, 125], [70, 5], [175, 25], [226, 63]);
+    const point = closedCatmullPoint(t, focusFlightPoints);
+    const next = closedCatmullPoint(t + 0.012, focusFlightPoints);
     const x = point.x;
     const y = point.y;
     const dx = next.x - point.x;
@@ -2719,6 +2776,7 @@ function init() {
   initializeFocusBat();
   window.addEventListener("scroll", scheduleCardParallax, { passive: true });
   initializeLogin();
+  prewarmMemes();
   setTimeout(() => connectCloud(false), 250);
 }
 document.addEventListener("DOMContentLoaded", init);

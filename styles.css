@@ -4591,6 +4591,22 @@ body.login-open { position: fixed; inset: 0; width: 100%; height: 100%; overflow
   .login-shell { min-height: 100%; }
 }
 
+.login-screen::before { content: ""; position: fixed; z-index: 0; inset: -30%; pointer-events: none; background: radial-gradient(ellipse at 22% 30%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 38%), radial-gradient(ellipse at 74% 22%, rgba(190,211,230,.72) 0%, rgba(190,211,230,0) 42%), radial-gradient(ellipse at 52% 82%, rgba(220,213,233,.58) 0%, rgba(220,213,233,0) 40%), radial-gradient(ellipse at 78% 78%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 35%); filter: blur(42px); animation: cssLiquid 15s ease-in-out infinite alternate; }
+#login-canvas { z-index: 1; opacity: .62; }
+.button:hover:not(:disabled), .card-action:hover:not(:disabled), .tag-filter:hover:not(:disabled), .login-role:hover, .my-work-card:hover { transform: none; }
+.task-card:hover { transform: translateY(var(--parallax-y)); box-shadow: 0 10px 28px rgba(48, 69, 89, 0.07), inset 0 1px rgba(255, 255, 255, 0.75); }
+.task-card.is-selected { animation: none; transform: translateY(var(--parallax-y)); }
+.login-role.selected { transform: none; }
+@keyframes cssLiquid { 0% { transform: translate(-3%, -2%) rotate(-3deg) scale(1); } 50% { transform: translate(4%, 2%) rotate(2deg) scale(1.08); } 100% { transform: translate(-1%, 5%) rotate(5deg) scale(1.13); } }
+
+.celebration-backdrop > .confetti { position: fixed; inset: 0; z-index: 130; overflow: visible; pointer-events: none; }
+.celebration-backdrop > .confetti i { position: absolute; }
+
+::view-transition-old(root) { animation: viewOld 0.3s ease-out both; }
+::view-transition-new(root) { animation: viewNew 0.5s cubic-bezier(.22,1,.36,1) both; }
+@keyframes viewOld { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes viewNew { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
