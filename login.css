@@ -803,6 +803,50 @@ body.login-open {
   transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), width 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
+.login-screen {
+  pointer-events: none;
+  background: #f8fafc;
+}
+
+.login-layout,
+.login-context,
+.login-topbar,
+.login-field-status {
+  pointer-events: none;
+}
+
+.login-panel {
+  z-index: 10;
+  pointer-events: auto;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.66), rgba(255, 255, 255, 0.50));
+  backdrop-filter: blur(28px) saturate(190%);
+  -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow: inset 0 1.5px 2px rgba(255, 255, 255, 0.96), inset 1px 0 1px rgba(255, 255, 255, 0.8), 0 24px 70px rgba(30, 41, 59, 0.08);
+}
+
+#login-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.role-segmented {
+  background: rgba(226, 232, 240, 0.42);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: inset 0 1.5px 3px rgba(15, 23, 42, 0.08), 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.role-slider {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.42) 52%, rgba(235, 246, 255, 0.72) 100%);
+  backdrop-filter: blur(20px) saturate(210%);
+  -webkit-backdrop-filter: blur(20px) saturate(210%);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow: inset 0 1.5px 1px #ffffff, inset 0 -1px 2px rgba(59, 130, 246, 0.20), 0 4px 14px rgba(15, 23, 42, 0.09);
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), width 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .login-screen *, .login-screen *::before, .login-screen *::after {
     animation: none !important;

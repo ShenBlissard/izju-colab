@@ -513,3 +513,72 @@
 #atlas-viewport * {
   transition: none !important;
 }
+
+.nav-thumb {
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  background: linear-gradient(145deg, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0.42) 52%, rgba(235,246,255,0.72) 100%);
+  backdrop-filter: blur(20px) saturate(210%);
+  -webkit-backdrop-filter: blur(20px) saturate(210%);
+  box-shadow: inset 0 1.5px 1px #ffffff, inset 0 -1px 2px rgba(59,130,246,0.20), 0 4px 14px rgba(15,23,42,0.09);
+  transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1), width 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.app-header,
+.focus-panel,
+.pulse-card,
+.today-card,
+.my-work-panel,
+.board-column,
+.task-card,
+.modal,
+.celebration-modal,
+.tag-filter,
+.atlas-workspace,
+.atlas-inspector {
+  background: linear-gradient(145deg, rgba(255,255,255,0.62), rgba(255,255,255,0.48));
+  backdrop-filter: blur(24px) saturate(190%);
+  -webkit-backdrop-filter: blur(24px) saturate(190%);
+  box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.96), inset 1px 0 1px rgba(255,255,255,0.8), 0 14px 38px rgba(30,41,59,0.055);
+}
+
+.focus-visual,
+.focus-visual *,
+.focus-visual:hover,
+.focus-visual:active,
+.focus-visual:focus,
+.focus-visual:focus-visible,
+.focus-visual.wb-bat-active,
+.focus-visual.wb-bat-active * {
+  background: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  filter: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.focus-visual .focus-radar,
+.focus-visual .wb-sonar-ripple,
+.focus-visual .wb-star-dust,
+.focus-visual .focus-interaction-dot {
+  display: none !important;
+}
+
+.focus-visual .focus-flight-line {
+  opacity: 0.42;
+  stroke: #334155 !important;
+  stroke-width: 1 !important;
+}
+
+.focus-visual .focus-map-point {
+  fill: #475569 !important;
+  stroke: none !important;
+  opacity: 0.45;
+}
+
+.focus-visual text {
+  fill: #475569 !important;
+}
