@@ -554,9 +554,6 @@
     stopNativeAtlasAnimation();
     const point = atlasPoint(event.clientX, event.clientY);
     atlasGesture.pointers.set(event.pointerId, point);
-    try {
-      svg.setPointerCapture(event.pointerId);
-    } catch {}
     svg.classList.add("dragging");
     if (atlasGesture.pointers.size === 1) {
       const state = readAtlasState();
@@ -612,7 +609,13 @@
     if (!drag || drag.pointerId !== event.pointerId) return;
     const dx = point.x - drag.startX;
     const dy = point.y - drag.startY;
-    if (Math.hypot(dx, dy) > 4) drag.moved = true;
+    if (Math.hypot(dx, dy) > 4) {
+      drag.moved = true;
+      try {
+        const svg = atlasSvg();
+        if (svg && !svg.hasPointerCapture(event.pointerId)) svg.setPointerCapture(event.pointerId);
+      } catch {}
+    }
     syncAtlasState({ scale: readAtlasState().scale, panX: drag.panX + dx, panY: drag.panY + dy });
   }
 
@@ -644,6 +647,10 @@
       } else if (drag.moved || event.type === "pointercancel") setAtlasSuppression(100);
       atlasGesture.drag = null;
     }
+    try {
+      const activeSvg = atlasSvg();
+      if (activeSvg?.hasPointerCapture(event.pointerId)) activeSvg.releasePointerCapture(event.pointerId);
+    } catch {}
     if (!atlasGesture.pointers.size) {
       svg?.classList.remove("dragging");
       syncAtlasState(readAtlasState(), true);

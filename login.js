@@ -6,10 +6,10 @@ const loginRoleDetails = {
   admin: { avatar: "黄", detail: "管理员 · 项目全景与贡献证据回溯" }
 };
 const dropletPalette = [
-  { glow: "96,165,250", core: "239,246,255", rim: "96,165,250" },
-  { glow: "45,212,191", core: "240,253,250", rim: "45,212,191" },
-  { glow: "203,213,225", core: "255,255,255", rim: "148,163,184" },
-  { glow: "148,163,184", core: "241,245,249", rim: "100,116,139" }
+  { glow: "186,230,253", core: "255,255,255", rim: "186,230,253" },
+  { glow: "226,232,240", core: "255,255,255", rim: "203,213,225" },
+  { glow: "224,231,255", core: "255,255,255", rim: "224,231,255" },
+  { glow: "226,232,240", core: "255,255,255", rim: "226,232,240" }
 ];
 function updateLoginSelection() {
   const order = ["member", "leader", "admin"];
@@ -361,7 +361,7 @@ function startLoginCanvas() {
     charge.level = 0;
     $("#field-status").textContent = "LIQUID SONAR · SHOCKWAVE RELEASED";
   }
-  screen.addEventListener("pointermove", (event) => {
+  window.addEventListener("pointermove", (event) => {
     if (!loginField) return;
     const mouse = loginField.mouse;
     const now = performance.now();
@@ -379,18 +379,18 @@ function startLoginCanvas() {
       loginField.charge.y = event.clientY;
     }
   }, { signal: abort.signal, passive: true });
-  screen.addEventListener("pointerleave", () => {
-    if (loginField) loginField.mouse.active = false;
+  window.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget && loginField) loginField.mouse.active = false;
   }, { signal: abort.signal });
-  screen.addEventListener("pointerdown", (event) => {
-    if (!loginField || event.button !== 0 || event.target.closest(".login-panel") || event.target.closest(".login-topbar")) return;
+  window.addEventListener("pointerdown", (event) => {
+    if (!loginField || event.button !== 0 || event.target?.closest?.("button, a, input, textarea, select, [contenteditable='true']")) return;
     event.preventDefault();
     loginField.charge = { active: true, x: event.clientX, y: event.clientY, start: performance.now(), level: 0 };
     try { screen.setPointerCapture(event.pointerId); } catch {}
     $("#field-status").textContent = "ORBITAL VORTEX · CHARGING";
   }, { signal: abort.signal });
-  screen.addEventListener("pointerup", endCharge, { signal: abort.signal });
-  screen.addEventListener("pointercancel", endCharge, { signal: abort.signal });
+  window.addEventListener("pointerup", endCharge, { signal: abort.signal });
+  window.addEventListener("pointercancel", endCharge, { signal: abort.signal });
   panel.addEventListener("pointermove", (event) => {
     const rect = panel.getBoundingClientRect();
     panel.style.setProperty("--card-x", `${event.clientX - rect.left}px`);
@@ -400,6 +400,48 @@ function startLoginCanvas() {
   resize();
   updateLoginSelection();
   loginField.frame = requestAnimationFrame(drawFrame);
+}
+let globalButtonPhysicsInstalled = false;
+function installGlobalButtonPhysics() {
+  if (globalButtonPhysicsInstalled) return;
+  globalButtonPhysicsInstalled = true;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.addEventListener("pointerdown", (event) => {
+    const button = event.target?.closest?.("button, [role='button'], .role-control");
+    if (!button || button.disabled || reduced) return;
+    const rect = button.getBoundingClientRect();
+    button.classList.add("physical-button", "specular-active");
+    button.style.setProperty("--spec-x", `${event.clientX - rect.left}px`);
+    button.style.setProperty("--spec-y", `${event.clientY - rect.top}px`);
+    button.animate([
+      { transform: "scale(1)", offset: 0 },
+      { transform: "scale(0.95)", offset: 0.28 },
+      { transform: "scale(1.015)", offset: 0.67 },
+      { transform: "scale(1)", offset: 1 }
+    ], { duration: 330, easing: "cubic-bezier(.22,1,.36,1)" });
+    const ripple = document.createElement("span");
+    ripple.className = "global-liquid-ripple";
+    ripple.style.left = `${event.clientX - rect.left}px`;
+    ripple.style.top = `${event.clientY - rect.top}px`;
+    button.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 520);
+  }, true);
+  window.addEventListener("pointerover", (event) => {
+    const button = event.target?.closest?.("button, [role='button'], .role-control");
+    if (!button) return;
+    button.classList.add("physical-button", "specular-active");
+  }, true);
+  window.addEventListener("pointermove", (event) => {
+    const button = event.target?.closest?.("button, [role='button'], .role-control");
+    if (!button) return;
+    const rect = button.getBoundingClientRect();
+    button.style.setProperty("--spec-x", `${event.clientX - rect.left}px`);
+    button.style.setProperty("--spec-y", `${event.clientY - rect.top}px`);
+  }, { passive: true });
+  window.addEventListener("pointerout", (event) => {
+    const button = event.target?.closest?.("button, [role='button'], .role-control");
+    if (button && !button.contains(event.relatedTarget)) button.classList.remove("specular-active");
+  }, true);
 }
 async function enterWorkspace() {
   const button = $("#enter-workspace");
@@ -444,3 +486,5 @@ function showLogin() {
   document.body.classList.add("login-open");
   startLoginCanvas();
 }
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", installGlobalButtonPhysics, { once: true });
+else installGlobalButtonPhysics();

@@ -407,3 +407,32 @@
     animation: none !important;
   }
 }
+
+.focus-visual,
+.focus-visual:hover,
+.focus-visual:active,
+.focus-visual:focus,
+.focus-visual:focus-visible,
+.focus-visual.wb-bat-active {
+  border: 0 !important;
+  outline: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+.focus-visual > svg {
+  overflow: visible !important;
+}
+
+.focus-visual .wb-bat-effects {
+  inset: -35% !important;
+  overflow: visible !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  mask-image: radial-gradient(circle, #000 42%, transparent 74%) !important;
+  -webkit-mask-image: radial-gradient(circle, #000 42%, transparent 74%) !important;
+  pointer-events: none !important;
+}
