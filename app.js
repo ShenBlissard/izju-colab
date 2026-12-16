@@ -334,6 +334,7 @@ function switchView(view) {
     currentView = view;
     $$(".view").forEach((element) => element.classList.toggle("active", element.id === `view-${view}`));
     $$(".nav-item").forEach((button) => button.classList.toggle("active", button.dataset.nav === view));
+    if (typeof updateNavThumb === "function") updateNavThumb();
     window.scrollTo({ top: 0, behavior: "smooth" });
     if (view === "roadmap") renderLabBooks();
     if (view === "analytics") renderAnalytics();

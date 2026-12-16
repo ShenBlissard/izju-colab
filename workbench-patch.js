@@ -20,6 +20,7 @@
   let batEffectVersion = 0;
   let batAngle = 0;
   let atlasFrame = 0;
+  const atlasMotion = { target: null, current: null };
   let atlasClickTimer = 0;
   let atlasBoundSvg = null;
 
@@ -78,6 +79,22 @@
       zoomAtlasAt = function (targetZoom, anchor = null) {
         const point = anchor || (typeof atlasDefaultAnchor === "function" ? atlasDefaultAnchor() : atlasCenter());
         zoomAtlasTo(targetZoom, point);
+      };
+    }
+
+    if (typeof animateAtlasView === "function") {
+      originals.animateAtlasView = animateAtlasView;
+      animateAtlasView = function (targetPan, targetZoom, immediate = false) {
+        if (immediate) {
+          stopNativeAtlasAnimation();
+          if (atlasFrame) cancelAnimationFrame(atlasFrame);
+          atlasFrame = 0;
+          atlasMotion.target = null;
+          atlasMotion.current = null;
+          syncAtlasState({ scale: targetZoom, panX: targetPan.x, panY: targetPan.y }, true);
+          return;
+        }
+        animateAtlasTo({ scale: targetZoom, panX: targetPan.x, panY: targetPan.y });
       };
     }
 
@@ -429,23 +446,29 @@
     }
   }
 
-  function animateAtlasTo(target, duration = 190) {
-    if (atlasFrame) cancelAnimationFrame(atlasFrame);
-    stopNativeAtlasAnimation();
-    const from = readAtlasState();
-    const started = performance.now();
-    function frame(time) {
-      const raw = clampNumber((time - started) / duration, 0, 1);
-      const eased = 1 - Math.pow(1 - raw, 3);
-      syncAtlasState({
-        scale: Math.exp(Math.log(from.scale) + (Math.log(target.scale) - Math.log(from.scale)) * eased),
-        panX: from.panX + (target.panX - from.panX) * eased,
-        panY: from.panY + (target.panY - from.panY) * eased
-      }, raw >= 1);
-      if (raw < 1) atlasFrame = requestAnimationFrame(frame);
-      else atlasFrame = 0;
+  function runAtlasMotion() {
+    atlasFrame = 0;
+    if (!atlasMotion.target) return;
+    if (!atlasMotion.current) atlasMotion.current = readAtlasState();
+    const current = atlasMotion.current;
+    const target = atlasMotion.target;
+    current.scale += (target.scale - current.scale) * 0.22;
+    current.panX += (target.panX - current.panX) * 0.22;
+    current.panY += (target.panY - current.panY) * 0.22;
+    syncAtlasState(current);
+    const remaining = Math.abs(target.scale - current.scale) + Math.abs(target.panX - current.panX) + Math.abs(target.panY - current.panY);
+    if (remaining > 0.0005) atlasFrame = requestAnimationFrame(runAtlasMotion);
+    else {
+      syncAtlasState(target, true);
+      atlasMotion.current = { ...target };
+      atlasMotion.target = null;
     }
-    atlasFrame = requestAnimationFrame(frame);
+  }
+
+  function animateAtlasTo(target, duration = 190) {
+    stopNativeAtlasAnimation();
+    atlasMotion.target = { scale: target.scale, panX: target.panX, panY: target.panY };
+    if (!atlasFrame) atlasFrame = requestAnimationFrame(runAtlasMotion);
   }
 
   function zoomAtlasTo(targetScale, point) {
@@ -551,6 +574,8 @@
     if (!svg) return;
     if (atlasFrame) cancelAnimationFrame(atlasFrame);
     atlasFrame = 0;
+    atlasMotion.target = null;
+    atlasMotion.current = null;
     stopNativeAtlasAnimation();
     const point = atlasPoint(event.clientX, event.clientY);
     atlasGesture.pointers.set(event.pointerId, point);
@@ -598,7 +623,7 @@
         beginAtlasPinch();
         return;
       }
-      syncAtlasState({
+      animateAtlasTo({
         scale,
         panX: center.x - atlasGesture.pinch.worldX * scale,
         panY: center.y - atlasGesture.pinch.worldY * scale
@@ -616,7 +641,7 @@
         if (svg && !svg.hasPointerCapture(event.pointerId)) svg.setPointerCapture(event.pointerId);
       } catch {}
     }
-    syncAtlasState({ scale: readAtlasState().scale, panX: drag.panX + dx, panY: drag.panY + dy });
+    animateAtlasTo({ scale: readAtlasState().scale, panX: drag.panX + dx, panY: drag.panY + dy });
   }
 
   function handleAtlasPointerEnd(event) {
