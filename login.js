@@ -118,7 +118,7 @@ function startLoginCanvas() {
   }
   function buildDroplets() {
     const field = loginField;
-    const count = Math.min(360, Math.max(210, Math.round(field.width * field.height / 4200)));
+    const count = Math.min(300, Math.max(200, Math.round(field.width * field.height / 5000)));
     field.particles = Array.from({ length: count }, (_, index) => ({
       x: Math.random() * field.width,
       y: Math.random() * field.height,
@@ -319,8 +319,15 @@ function startLoginCanvas() {
     let completed = field.completedRings.size;
     for (const ring of field.rings) {
       const charged = ring.energy >= 1 || time < ring.chargedUntil;
-      ring.element.classList.toggle("charged", charged);
-      ring.element.style.setProperty("--ring-energy", `${Math.round(ring.energy * 360)}deg`);
+      if (ring.lastCharged !== charged) {
+        ring.element.classList.toggle("charged", charged);
+        ring.lastCharged = charged;
+      }
+      const degrees = Math.round(ring.energy * 360);
+      if (ring.lastDegrees !== degrees) {
+        ring.element.style.setProperty("--ring-energy", `${degrees}deg`);
+        ring.lastDegrees = degrees;
+      }
       if (ring.energy >= 1 && !field.completedRings.has(ring.index)) {
         field.completedRings.add(ring.index);
         ring.chargedUntil = time + 1800;
@@ -330,7 +337,8 @@ function startLoginCanvas() {
       }
     }
     const resonance = $("#resonance-status");
-    if (resonance) resonance.textContent = `RESONANCE ${completed}/4 · 长按蓄力，松手释放`;
+    const resonanceText = `RESONANCE ${completed}/4 · 长按蓄力，松手释放`;
+    if (resonance && resonance.textContent !== resonanceText) resonance.textContent = resonanceText;
     if (!reduced) field.frame = requestAnimationFrame(drawFrame);
   }
   function endCharge() {

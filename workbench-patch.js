@@ -566,7 +566,8 @@
         startY: point.y,
         panX: state.panX,
         panY: state.panY,
-        moved: false
+        moved: false,
+        node: event.target.closest("[data-atlas-type]")
       };
       atlasGesture.pinch = null;
       atlasGesture.suppressClick = false;
@@ -636,7 +637,11 @@
       }
       setAtlasSuppression(120);
     } else if (drag?.pointerId === event.pointerId) {
-      if (drag.moved || event.type === "pointercancel") setAtlasSuppression(100);
+      if (!drag.moved && event.type === "pointerup" && drag.node && typeof selectAtlasNode === "function") {
+        try { atlasSuppressClick = false; } catch {}
+        selectAtlasNode(drag.node.dataset.atlasType, drag.node.dataset.atlasId);
+        setAtlasSuppression(90);
+      } else if (drag.moved || event.type === "pointercancel") setAtlasSuppression(100);
       atlasGesture.drag = null;
     }
     if (!atlasGesture.pointers.size) {
