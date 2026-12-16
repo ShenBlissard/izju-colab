@@ -12,9 +12,11 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
   <link rel="stylesheet" href="./login.css">
+  <link rel="stylesheet" href="./workbench-patch.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js" defer></script>
   <script src="./login.js" defer></script>
+  <script src="./workbench-patch.js" defer></script>
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -48,6 +50,7 @@
   <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <canvas id="login-canvas" aria-hidden="true"></canvas>
     <div class="login-coordinate-grid" aria-hidden="true"></div>
+    <div class="resonance-layer" aria-hidden="true"><div class="resonance-ring ring-a" data-ring="0"><i></i></div><div class="resonance-ring ring-b" data-ring="1"><i></i></div><div class="resonance-ring ring-c" data-ring="2"><i></i></div><div class="resonance-ring ring-d" data-ring="3"><i></i></div></div>
     <header class="login-topbar"><div class="login-wordmark"><span class="brand-mark"><span></span><span></span><span></span></span><div><strong>iZJU-China CoLab</strong><small>RESEARCH COLLABORATION SYSTEM</small></div></div><span class="login-system-status"><i></i><span id="login-cloud-label">正在连接</span></span></header>
     <main class="login-layout">
       <section class="login-context" aria-label="X-BAT 微粒流场说明">
@@ -69,7 +72,7 @@
         <div class="login-panel-footer"><span>Supabase / SiliconFlow</span><span>2027 · Midseason</span></div>
       </section>
     </main>
-    <div class="login-field-status"><span><i></i><span id="field-status">iZJU-CHINA · CHEMOTAXIS & SONAR FIELD · 2027</span></span><span>移动以引导 · 点击以发出声呐</span></div>
+    <div class="login-field-status"><span><i></i><span id="field-status">iZJU-CHINA · CHEMOTAXIS & SONAR FIELD · 2027</span></span><span id="resonance-status">RESONANCE 0/4 · 长按蓄力，松手释放</span></div>
     <div class="login-footer"><span>DESIGNED FOR QUIET DISCOVERY</span><span>浙江大学海宁国际校区 · iGEM 2027</span></div>
   </div>
 
@@ -203,7 +206,7 @@
   </div>
 
   <div class="modal-backdrop celebration-backdrop hidden" id="modal-celebration" role="dialog" aria-modal="true" aria-labelledby="celebration-title">
-    <div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="celebration-modal"><span class="celebration-eyebrow">LAB BOOK SAVED · 收工夸夸盲盒</span><h2 id="celebration-title">今天也认真推进了科学。</h2><p class="celebration-subtitle">记录已入库，现在把剩下的时间还给自己。</p><div class="meme-frame" id="meme-frame"><img id="meme-image" src="./meme1.jpg" alt="收工鼓励表情包" data-index="0" onerror="handleMemeError(this)"></div><p class="meme-caption" id="meme-caption"></p><div class="meme-actions"><button class="button button-ghost" id="random-meme"><svg><use href="#i-refresh"></use></svg>再抽一次</button></div><button class="button button-dark celebration-close" data-close="modal-celebration">收下这波鼓励，光速下班</button></div>
+    <div class="confetti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="celebration-modal"><span class="celebration-eyebrow">LAB BOOK SAVED · 收工夸夸盲盒</span><h2 id="celebration-title">今天也认真推进了科学。</h2><p class="celebration-subtitle">记录已入库，现在把剩下的时间还给自己。</p><div class="meme-frame" id="meme-frame"><img id="meme-image" src="./meme1.jpg" alt="收工鼓励表情包" data-index="0" onerror="if (typeof window.handleMemeError === 'function') window.handleMemeError(this); else this.style.visibility='hidden'"></div><p class="meme-caption" id="meme-caption"></p><div class="meme-actions"><button class="button button-ghost" id="random-meme"><svg><use href="#i-refresh"></use></svg>再抽一次</button></div><button class="button button-dark celebration-close" data-close="modal-celebration">收下这波鼓励，光速下班</button></div>
   </div>
 
   <div class="modal-backdrop hidden" id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="settings-title">

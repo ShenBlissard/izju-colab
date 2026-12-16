@@ -5,6 +5,12 @@ const loginRoleDetails = {
   leader: { avatar: "张", detail: "任务负责人 · 发布任务与 AI 写 Protocol" },
   admin: { avatar: "黄", detail: "管理员 · 项目全景与贡献证据回溯" }
 };
+const dropletPalette = [
+  { glow: "96,165,250", core: "239,246,255", rim: "96,165,250" },
+  { glow: "45,212,191", core: "240,253,250", rim: "45,212,191" },
+  { glow: "203,213,225", core: "255,255,255", rim: "148,163,184" },
+  { glow: "148,163,184", core: "241,245,249", rim: "100,116,139" }
+];
 function updateLoginSelection() {
   const order = ["member", "leader", "admin"];
   const index = Math.max(0, order.indexOf(selectedLoginRole));
@@ -20,19 +26,18 @@ function updateLoginSelection() {
   $("#login-profile-detail").textContent = loginRoleDetails[selectedLoginRole].detail;
   if (loginField) {
     const rect = $("#login-panel").getBoundingClientRect();
-    addLoginSonar(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    addLoginSonar(rect.left + rect.width / 2, rect.top + rect.height / 2, 0.35);
   }
 }
-function addLoginSonar(x, y) {
+function addLoginSonar(x, y, strength = 0.65) {
   if (!loginField) return;
-  loginField.sonar.push({ x, y, start: performance.now() });
-  if (loginField.sonar.length > 4) loginField.sonar.shift();
+  loginField.shockwaves.push({ x, y, start: performance.now(), strength });
   const status = $("#field-status");
-  status.textContent = "SONAR PULSE · ECHO CONTOUR ACTIVE";
+  status.textContent = "LIQUID SONAR · CONTOUR PROPAGATING";
   clearTimeout(addLoginSonar.timer);
   addLoginSonar.timer = setTimeout(() => {
-    if (loginField && loginField.mode === "field") status.textContent = "iZJU-CHINA · CHEMOTAXIS & SONAR FIELD · 2027";
-  }, 1300);
+    if (loginField && loginField.mode === "field") status.textContent = "X-BAT · FLUID FIELD · CHEMOTAXIS / SONAR";
+  }, 1400);
 }
 function stopLoginCanvas() {
   loginFieldGeneration += 1;
@@ -41,6 +46,36 @@ function stopLoginCanvas() {
   cancelAnimationFrame(loginField.frame);
   loginField.abort.abort();
   loginField = null;
+}
+function makeDropletSprites() {
+  return dropletPalette.map((palette) => {
+    const sprite = document.createElement("canvas");
+    sprite.width = 64;
+    sprite.height = 64;
+    const ctx = sprite.getContext("2d");
+    const glow = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    glow.addColorStop(0, `rgba(${palette.core},.88)`);
+    glow.addColorStop(0.28, `rgba(${palette.glow},.38)`);
+    glow.addColorStop(0.62, `rgba(${palette.glow},.12)`);
+    glow.addColorStop(1, `rgba(${palette.glow},0)`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 64, 64);
+    const orb = ctx.createRadialGradient(24, 20, 1, 31, 32, 19);
+    orb.addColorStop(0, "rgba(255,255,255,.98)");
+    orb.addColorStop(0.23, `rgba(${palette.core},.85)`);
+    orb.addColorStop(0.66, `rgba(${palette.glow},.28)`);
+    orb.addColorStop(0.88, `rgba(${palette.rim},.42)`);
+    orb.addColorStop(1, "rgba(255,255,255,.18)");
+    ctx.beginPath();
+    ctx.arc(32, 32, 18, 0, Math.PI * 2);
+    ctx.fillStyle = orb;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(25, 22, 5, 2.2, -0.5, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.fill();
+    return sprite;
+  });
 }
 function startLoginCanvas() {
   stopLoginCanvas();
@@ -51,10 +86,14 @@ function startLoginCanvas() {
   const context = canvas.getContext("2d", { alpha: true, desynchronized: true });
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const abort = new AbortController();
+  const sprites = makeDropletSprites();
+  const ringElements = $$(".resonance-ring");
   loginField = {
-    canvas, context, abort, running: true, frame: 0, width: 0, height: 0, ratio: 1,
-    particles: [], links: [], sonar: [], mouse: { x: -1000, y: -1000, active: false },
-    mode: "field", modeStart: 0, lastFrame: 0, generation: loginFieldGeneration
+    canvas, context, abort, sprites, running: true, frame: 0, width: 0, height: 0, ratio: 1,
+    particles: [], shockwaves: [], mouse: { x: -1000, y: -1000, previousX: 0, previousY: 0, vx: 0, vy: 0, active: false, lastMove: 0 },
+    charge: { active: false, x: 0, y: 0, start: 0, level: 0 },
+    rings: ringElements.map((element, index) => ({ element, x: 0, y: 0, radius: 34, energy: 0, index, chargedUntil: 0 })),
+    completedRings: new Set(), mode: "field", modeStart: 0, lastFrame: 0, generation: loginFieldGeneration
   };
   function resize() {
     if (!loginField) return;
@@ -69,46 +108,58 @@ function startLoginCanvas() {
     loginField.width = width;
     loginField.height = height;
     loginField.ratio = ratio;
-    buildLoginParticles();
-  }
-  function buildLoginParticles() {
-    const field = loginField;
-    const width = field.width;
-    const height = field.height;
-    const count = Math.min(620, Math.max(450, Math.round(width * height / 2300)));
-    const centerX = width > 820 ? width * 0.42 : width * 0.5;
-    const centerY = width > 820 ? height * 0.51 : height * 0.34;
-    const scale = Math.min(width, height) / (width > 820 ? 760 : 900);
-    field.particles = Array.from({ length: count }, (_, index) => {
-      const side = index % 2 === 0 ? -1 : 1;
-      const theta = Math.random() * Math.PI * 2;
-      const band = Math.random();
-      const radius = 92 + band * 115;
-      const contourX = side * (38 + Math.abs(Math.cos(theta)) * radius);
-      const contourY = Math.sin(theta) * radius * 0.58 + Math.sin(theta * 3) * 13;
-      const scatter = index % 5 === 0 ? 1.8 : 0.45;
-      const x = centerX + (contourX + (Math.random() - 0.5) * 34 * scatter) * scale;
-      const y = centerY + (contourY + (Math.random() - 0.5) * 28 * scatter) * scale;
-      const colorRoll = Math.random();
-      return {
-        x, y, baseX: x, baseY: y, vx: 0, vy: 0,
-        angle: Math.random() * Math.PI * 2,
-        phase: Math.random() * Math.PI * 2,
-        size: Math.random() < 0.86 ? 0.55 + Math.random() * 0.55 : 1.3 + Math.random() * 0.6,
-        length: 1.4 + Math.random() * 3.2,
-        alpha: 0.2 + Math.random() * 0.38,
-        color: colorRoll > 0.91 ? "37,99,235" : colorRoll > 0.48 ? "100,116,139" : "30,41,59"
-      };
+    loginField.rings.forEach((ring) => {
+      const rect = ring.element.getBoundingClientRect();
+      ring.x = rect.left + rect.width / 2;
+      ring.y = rect.top + rect.height / 2;
+      ring.radius = rect.width * 0.5;
     });
-    field.links = [];
-    for (let i = 0; i < field.particles.length; i += 1) {
-      const a = field.particles[i];
-      for (let j = i + 1; j < field.particles.length; j += 1) {
-        const b = field.particles[j];
-        const distance = Math.hypot(a.baseX - b.baseX, a.baseY - b.baseY);
-        if (distance < 19 * scale && field.links.length < 480) field.links.push([i, j]);
-      }
+    buildDroplets();
+  }
+  function buildDroplets() {
+    const field = loginField;
+    const count = Math.min(360, Math.max(210, Math.round(field.width * field.height / 4200)));
+    field.particles = Array.from({ length: count }, (_, index) => ({
+      x: Math.random() * field.width,
+      y: Math.random() * field.height,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: (Math.random() - 0.5) * 0.35,
+      phase: Math.random() * Math.PI * 2,
+      size: 3.5 + Math.random() * 8.5,
+      alpha: 0.36 + Math.random() * 0.42,
+      palette: index % 11 === 0 ? 1 : index % 5 === 0 ? 0 : index % 3 === 0 ? 3 : 2,
+      charge: 0
+    }));
+  }
+  function fluidVector(x, y, time) {
+    const a = x * 0.0045 + time * 0.16;
+    const b = y * 0.0042 - time * 0.13;
+    const c = (x + y) * 0.0028 + time * 0.09;
+    const d = y * 0.0035;
+    const psiDx = Math.cos(a) * Math.cos(b) * 0.0045 - Math.sin(c) * Math.sin(d) * 0.0028;
+    const psiDy = -Math.sin(a) * Math.sin(b) * 0.0042 + Math.cos(c) * Math.cos(d) * 0.0035;
+    return { x: psiDy, y: -psiDx };
+  }
+  function drawVortex(ctx, charge, time) {
+    const level = charge.level;
+    const radius = 26 + level * 60;
+    ctx.save();
+    ctx.translate(charge.x, charge.y);
+    ctx.rotate(time * 0.00035);
+    for (let index = 0; index < 3; index += 1) {
+      ctx.beginPath();
+      ctx.arc(0, 0, radius + index * 13, index * 0.8, Math.PI * (1.15 + index * 0.2));
+      ctx.strokeStyle = `rgba(37,99,235,${0.1 + level * 0.22 - index * 0.035})`;
+      ctx.lineWidth = 1 + level * 1.1;
+      ctx.stroke();
     }
+    const gradient = ctx.createRadialGradient(0, 0, 2, 0, 0, radius + 35);
+    gradient.addColorStop(0, `rgba(255,255,255,${0.1 + level * 0.12})`);
+    gradient.addColorStop(0.55, `rgba(96,165,250,${level * 0.08})`);
+    gradient.addColorStop(1, "rgba(96,165,250,0)");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(-radius - 35, -radius - 35, (radius + 35) * 2, (radius + 35) * 2);
+    ctx.restore();
   }
   function drawFrame(time) {
     const field = loginField;
@@ -125,78 +176,77 @@ function startLoginCanvas() {
       return;
     }
     const seconds = time * 0.001;
-    const boidsElapsed = field.mode === "boids" ? (time - field.modeStart) * 0.001 : 0;
+    const charge = field.charge;
+    charge.level = charge.active ? clamp((time - charge.start) / 1900, 0, 1) : 0;
+    const boidsElapsed = field.mode === "boids" ? Math.max(0, (time - field.modeStart) * 0.001) : 0;
     const fade = field.mode === "boids" ? 1 - clamp((boidsElapsed - 0.35) / 0.65, 0, 1) : 1;
-    field.sonar = field.sonar.filter((ring) => time - ring.start < 1400);
-    for (const ring of field.sonar) {
-      const elapsed = Math.max(0, (time - ring.start) * 0.001);
-      const radius = elapsed * 170;
-      const alpha = (1 - elapsed / 1.4) * 0.18;
-      ctx.beginPath();
-      ctx.arc(ring.x, ring.y, radius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(100,116,139,${alpha})`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      if (elapsed > 0.12) {
+    field.shockwaves = field.shockwaves.filter((wave) => time - wave.start < 1650);
+    for (const wave of field.shockwaves) {
+      const elapsed = Math.max(0, (time - wave.start) * 0.001);
+      const radius = elapsed * (230 + wave.strength * 140);
+      const alpha = (1 - elapsed / 1.65) * (0.22 + wave.strength * 0.22);
+      for (let ringIndex = 0; ringIndex < 2; ringIndex += 1) {
         ctx.beginPath();
-        ctx.arc(ring.x, ring.y, Math.max(0, radius - 22), 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(37,99,235,${alpha * 0.55})`;
+        ctx.arc(wave.x, wave.y, Math.max(0, radius - ringIndex * 25), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(${ringIndex ? "37,99,235" : "100,116,139"},${alpha * (ringIndex ? 0.72 : 1)})`;
+        ctx.lineWidth = 1 + wave.strength * 1.5;
         ctx.stroke();
       }
-    }
-    if (field.mode === "field") {
-      ctx.lineWidth = 0.5;
-      ctx.beginPath();
-      for (const [aIndex, bIndex] of field.links) {
-        const a = field.particles[aIndex];
-        const b = field.particles[bIndex];
-        const distance = Math.hypot(a.x - b.x, a.y - b.y);
-        if (distance < 24) {
-          ctx.moveTo(a.x, a.y);
-          ctx.lineTo(b.x, b.y);
+      for (const ring of field.rings) {
+        if (Math.abs(Math.hypot(ring.x - wave.x, ring.y - wave.y) - radius) < 60) {
+          ring.energy = clamp(ring.energy + 0.18 * wave.strength, 0, 1);
+          ring.chargedUntil = time + 950;
         }
       }
-      ctx.strokeStyle = "rgba(100,116,139,.055)";
-      ctx.stroke();
     }
-    const mouse = field.mouse;
+    if (charge.active) drawVortex(ctx, charge, time);
     for (const particle of field.particles) {
-      let ax = 0;
-      let ay = 0;
-      if (field.mode === "field") {
-        const breathX = Math.sin(seconds * 0.55 + particle.phase) * 2.2;
-        const breathY = Math.cos(seconds * 0.48 + particle.phase) * 1.8;
-        ax += (particle.baseX + breathX - particle.x) * 0.0032;
-        ay += (particle.baseY + breathY - particle.y) * 0.0032;
-        if (mouse.active) {
-          const dx = mouse.x - particle.x;
-          const dy = mouse.y - particle.y;
-          const distance = Math.hypot(dx, dy) || 1;
-          if (distance < 165) {
-            const strength = Math.pow(1 - distance / 165, 1.5);
-            ax += dx * 0.0011 * strength + (-dy) * 0.0023 * strength;
-            ay += dy * 0.0011 * strength + dx * 0.0023 * strength;
-            const targetAngle = Math.atan2(dy, dx) + 0.72;
-            let difference = targetAngle - particle.angle;
-            difference = Math.atan2(Math.sin(difference), Math.cos(difference));
-            particle.angle += difference * 0.11 * strength;
-          }
+      const flow = fluidVector(particle.x, particle.y, seconds);
+      let ax = flow.x * 0.035;
+      let ay = flow.y * 0.035;
+      const mouse = field.mouse;
+      if (mouse.active && !charge.active) {
+        const dx = particle.x - mouse.x;
+        const dy = particle.y - mouse.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance < 145) {
+          const wake = Math.pow(1 - distance / 145, 1.7);
+          const speed = Math.min(1400, Math.hypot(mouse.vx, mouse.vy));
+          ax += (-dy / distance) * wake * speed * 0.0028 + mouse.vx * wake * 0.0014;
+          ay += (dx / distance) * wake * speed * 0.0028 + mouse.vy * wake * 0.0014;
         }
-        for (const ring of field.sonar) {
-          const elapsed = Math.max(0, (time - ring.start) * 0.001);
-          const radius = elapsed * 170;
-          const dx = particle.x - ring.x;
-          const dy = particle.y - ring.y;
-          const distance = Math.hypot(dx, dy) || 1;
-          const proximity = Math.abs(distance - radius);
-          if (proximity < 24) {
-            const force = (1 - proximity / 24) * 0.035;
-            ax += (dx / distance) * force;
-            ay += (dy / distance) * force;
-          }
+      }
+      if (charge.active) {
+        const dx = charge.x - particle.x;
+        const dy = charge.y - particle.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const range = 210 + charge.level * 170;
+        if (distance < range) {
+          const strength = Math.pow(1 - distance / range, 1.25) * (0.35 + charge.level * 1.2);
+          const orbitRadius = 34 + charge.level * 55;
+          const orbitalError = distance - orbitRadius;
+          ax += dx / distance * strength * 0.075 + (-dy / distance) * strength * 0.13 - (dx / distance) * orbitalError * 0.0012;
+          ay += dy / distance * strength * 0.075 + (dx / distance) * strength * 0.13 - (dy / distance) * orbitalError * 0.0012;
+          particle.charge = Math.min(1, particle.charge + 0.045);
         }
       } else {
-        let neighborCount = 0;
+        particle.charge *= 0.94;
+      }
+      for (const wave of field.shockwaves) {
+        const elapsed = Math.max(0, (time - wave.start) * 0.001);
+        const radius = elapsed * (230 + wave.strength * 140);
+        const dx = particle.x - wave.x;
+        const dy = particle.y - wave.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const proximity = Math.abs(distance - radius);
+        if (proximity < 48) {
+          const force = (1 - proximity / 48) * wave.strength * 0.22;
+          ax += dx / distance * force + (-dy / distance) * force * 0.65;
+          ay += dy / distance * force + (dx / distance) * force * 0.65;
+        }
+      }
+      if (field.mode === "boids") {
+        let count = 0;
         let centerX = 0;
         let centerY = 0;
         let averageVx = 0;
@@ -208,31 +258,31 @@ function startLoginCanvas() {
           const dx = other.x - particle.x;
           const dy = other.y - particle.y;
           const distance = Math.hypot(dx, dy);
-          if (distance < 76) {
-            neighborCount += 1;
+          if (distance < 80) {
+            count += 1;
             centerX += other.x;
             centerY += other.y;
             averageVx += other.vx;
             averageVy += other.vy;
-            if (distance < 28 && distance > 0.01) {
-              separationX -= dx / distance * (28 - distance) / 28;
-              separationY -= dy / distance * (28 - distance) / 28;
+            if (distance < 30 && distance > 0.01) {
+              separationX -= dx / distance * (30 - distance) / 30;
+              separationY -= dy / distance * (30 - distance) / 30;
             }
           }
         }
-        if (neighborCount) {
-          ax += ((centerX / neighborCount - particle.x) * 0.00018) + ((averageVx / neighborCount - particle.vx) * 0.012) + separationX * 0.018;
-          ay += ((centerY / neighborCount - particle.y) * 0.00018) + ((averageVy / neighborCount - particle.vy) * 0.012) + separationY * 0.018;
+        if (count) {
+          ax += (centerX / count - particle.x) * 0.00016 + (averageVx / count - particle.vx) * 0.012 + separationX * 0.018;
+          ay += (centerY / count - particle.y) * 0.00016 + (averageVy / count - particle.vy) * 0.012 + separationY * 0.018;
         }
         const dx = particle.x - width * 0.5;
         const dy = particle.y - height * 0.5;
         const distance = Math.hypot(dx, dy) || 1;
-        ax += dx / distance * 0.011 + Math.sin(particle.y * 0.008 + seconds * 1.4) * 0.007;
-        ay += dy / distance * 0.011 + Math.cos(particle.x * 0.006 + seconds * 1.1) * 0.006;
+        ax += dx / distance * 0.012 + Math.sin(particle.y * 0.008 + seconds) * 0.006;
+        ay += dy / distance * 0.012 + Math.cos(particle.x * 0.006 + seconds) * 0.006;
       }
-      particle.vx = (particle.vx + ax) * (field.mode === "field" ? 0.935 : 0.982);
-      particle.vy = (particle.vy + ay) * (field.mode === "field" ? 0.935 : 0.982);
-      const maxSpeed = field.mode === "field" ? 1.6 : 5.2;
+      particle.vx = (particle.vx + ax) * (field.mode === "field" ? 0.965 : 0.985);
+      particle.vy = (particle.vy + ay) * (field.mode === "field" ? 0.965 : 0.985);
+      const maxSpeed = field.mode === "field" ? (charge.active ? 7.5 : 4.5) : 5.5;
       const speed = Math.hypot(particle.vx, particle.vy);
       if (speed > maxSpeed) {
         particle.vx = particle.vx / speed * maxSpeed;
@@ -240,33 +290,99 @@ function startLoginCanvas() {
       }
       particle.x += particle.vx;
       particle.y += particle.vy;
-      if (speed > 0.04) particle.angle += Math.atan2(Math.sin(Math.atan2(particle.vy, particle.vx) - particle.angle), Math.cos(Math.atan2(particle.vy, particle.vx) - particle.angle)) * 0.12;
+      if (particle.x < -30) particle.x = width + 30;
+      if (particle.x > width + 30) particle.x = -30;
+      if (particle.y < -30) particle.y = height + 30;
+      if (particle.y > height + 30) particle.y = -30;
       const alpha = particle.alpha * fade;
-      if (alpha <= 0.005) continue;
-      const cos = Math.cos(particle.angle);
-      const sin = Math.sin(particle.angle);
-      const half = particle.length * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(particle.x - cos * half, particle.y - sin * half);
-      ctx.lineTo(particle.x + cos * half, particle.y + sin * half);
-      ctx.strokeStyle = `rgba(${particle.color},${alpha})`;
-      ctx.lineWidth = particle.size;
-      ctx.lineCap = "round";
-      ctx.stroke();
+      const size = particle.size * (1 + particle.charge * 0.75);
+      if (speed > 0.12) {
+        const trailLength = Math.min(19, speed * 4.2);
+        const nx = particle.vx / speed;
+        const ny = particle.vy / speed;
+        ctx.beginPath();
+        ctx.moveTo(particle.x - nx * trailLength, particle.y - ny * trailLength);
+        ctx.lineTo(particle.x, particle.y);
+        ctx.strokeStyle = `rgba(${dropletPalette[particle.palette].glow},${alpha * 0.2})`;
+        ctx.lineWidth = Math.max(0.5, size * 0.16);
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+      const sprite = field.sprites[particle.palette];
+      ctx.globalAlpha = Math.min(1, alpha + particle.charge * 0.45);
+      ctx.drawImage(sprite, particle.x - size, particle.y - size, size * 2, size * 2);
+      ctx.globalAlpha = 1;
+      for (const ring of field.rings) {
+        if (Math.hypot(particle.x - ring.x, particle.y - ring.y) < ring.radius + 12) ring.energy = clamp(ring.energy + 0.00045, 0, 1);
+      }
     }
+    let completed = field.completedRings.size;
+    for (const ring of field.rings) {
+      const charged = ring.energy >= 1 || time < ring.chargedUntil;
+      ring.element.classList.toggle("charged", charged);
+      ring.element.style.setProperty("--ring-energy", `${Math.round(ring.energy * 360)}deg`);
+      if (ring.energy >= 1 && !field.completedRings.has(ring.index)) {
+        field.completedRings.add(ring.index);
+        ring.chargedUntil = time + 1800;
+        ring.energy = 0.2;
+        addLoginSonar(ring.x, ring.y, 1);
+        completed = field.completedRings.size;
+      }
+    }
+    const resonance = $("#resonance-status");
+    if (resonance) resonance.textContent = `RESONANCE ${completed}/4 · 长按蓄力，松手释放`;
     if (!reduced) field.frame = requestAnimationFrame(drawFrame);
+  }
+  function endCharge() {
+    if (!loginField || !loginField.charge.active) return;
+    const charge = loginField.charge;
+    const level = Math.max(0.3, charge.level);
+    addLoginSonar(charge.x, charge.y, 0.8 + level * 1.1);
+    for (const particle of loginField.particles) {
+      const dx = particle.x - charge.x;
+      const dy = particle.y - charge.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      const range = 210 + level * 230;
+      if (distance < range) {
+        const force = (1 - distance / range) * (1.4 + level * 3.6);
+        particle.vx += dx / distance * force + (-dy / distance) * force * 0.65;
+        particle.vy += dy / distance * force + (dx / distance) * force * 0.65;
+      }
+    }
+    charge.active = false;
+    charge.level = 0;
+    $("#field-status").textContent = "LIQUID SONAR · SHOCKWAVE RELEASED";
   }
   screen.addEventListener("pointermove", (event) => {
     if (!loginField) return;
-    loginField.mouse = { x: event.clientX, y: event.clientY, active: true };
+    const mouse = loginField.mouse;
+    const now = performance.now();
+    const delta = Math.max(8, now - mouse.lastMove);
+    mouse.vx = (event.clientX - mouse.previousX) / delta * 1000;
+    mouse.vy = (event.clientY - mouse.previousY) / delta * 1000;
+    mouse.previousX = event.clientX;
+    mouse.previousY = event.clientY;
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+    mouse.lastMove = now;
+    mouse.active = true;
+    if (loginField.charge.active) {
+      loginField.charge.x = event.clientX;
+      loginField.charge.y = event.clientY;
+    }
   }, { signal: abort.signal, passive: true });
   screen.addEventListener("pointerleave", () => {
     if (loginField) loginField.mouse.active = false;
   }, { signal: abort.signal });
-  screen.addEventListener("click", (event) => {
-    if (event.target.closest(".login-panel") || event.target.closest(".login-topbar")) return;
-    addLoginSonar(event.clientX, event.clientY);
+  screen.addEventListener("pointerdown", (event) => {
+    if (!loginField || event.button !== 0 || event.target.closest(".login-panel") || event.target.closest(".login-topbar")) return;
+    event.preventDefault();
+    loginField.charge = { active: true, x: event.clientX, y: event.clientY, start: performance.now(), level: 0 };
+    try { screen.setPointerCapture(event.pointerId); } catch {}
+    $("#field-status").textContent = "ORBITAL VORTEX · CHARGING";
   }, { signal: abort.signal });
+  screen.addEventListener("pointerup", endCharge, { signal: abort.signal });
+  screen.addEventListener("pointercancel", endCharge, { signal: abort.signal });
   panel.addEventListener("pointermove", (event) => {
     const rect = panel.getBoundingClientRect();
     panel.style.setProperty("--card-x", `${event.clientX - rect.left}px`);
@@ -285,6 +401,7 @@ async function enterWorkspace() {
   sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ role: selectedLoginRole, at: Date.now() }));
   setRole(selectedLoginRole, false);
   if (loginField) {
+    loginField.charge.active = false;
     loginField.mode = "boids";
     loginField.modeStart = performance.now();
     const centerX = loginField.width * 0.5;
@@ -296,7 +413,7 @@ async function enterWorkspace() {
       particle.vx += dx / distance * (0.8 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.3;
       particle.vy += dy / distance * (0.8 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.3;
     });
-    $("#field-status").textContent = "BOIDS · SEPARATION / ALIGNMENT / COHESION";
+    $("#field-status").textContent = "BOIDS · FLUID DISPERSAL / NATURAL AIRFLOW";
   }
   $("#login-screen").classList.add("leaving");
   document.body.classList.add("workspace-entering");
