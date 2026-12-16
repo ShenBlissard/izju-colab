@@ -2578,7 +2578,7 @@ function showLogin() {
   $("#login-screen").classList.remove("hidden", "leaving");
   document.body.classList.add("login-open");
   startLoginCanvas();
-  if (window.innerWidth > 820) initLogin3D();
+
 }
 function initializeLogin() {
   let session = null;
@@ -2594,7 +2594,7 @@ function initializeLogin() {
     updateLoginSelection();
     document.body.classList.add("login-open");
     startLoginCanvas();
-    if (window.innerWidth > 820) initLogin3D();
+  
   }
 }
 function initializeMicroInteractions() {

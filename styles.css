@@ -4117,7 +4117,7 @@ body.login-open {
 }
 
 :root {
-  --bg: #f3f5f8;
+  --bg: #f8fafc;
   --surface: rgba(255, 255, 255, 0.55);
   --ink: #1d232b;
   --ink-soft: #37434f;
@@ -4134,7 +4134,7 @@ body.login-open {
   --shadow-soft: 0 8px 26px rgba(54, 73, 93, 0.055);
 }
 
-body { background: #f3f5f8; color: var(--ink); }
+body { background: #f8fafc; color: var(--ink); }
 .ambient-one { background: radial-gradient(circle, rgba(184, 205, 226, 0.34), transparent 68%); }
 .ambient-two { background: radial-gradient(circle, rgba(218, 207, 230, 0.28), transparent 70%); }
 .app-header { border-color: rgba(255, 255, 255, 0.62); background: linear-gradient(120deg, rgba(255, 255, 255, 0.46), rgba(245, 248, 252, 0.28)); box-shadow: inset 0 1px rgba(255, 255, 255, 0.8), 0 12px 40px rgba(54, 73, 93, 0.07); backdrop-filter: blur(28px) saturate(135%); }
@@ -4534,7 +4534,7 @@ body { background: #f3f5f8; color: var(--ink); }
 @keyframes focusDotPing { 50% { transform: scale(1.8); background: #4d7d9f; } }
 
 html, body { background: #e7edf3; }
-body { background: #f3f5f8; }
+body { background: #f8fafc; }
 .login-screen { background: #e7edf3; min-height: 100dvh; overscroll-behavior: none; }
 .login-screen::after { content: ""; position: fixed; z-index: 0; inset: 0; background: #e7edf3; pointer-events: none; }
 .login-screen > * { position: relative; }

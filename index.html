@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#e7edf3">
+  <meta name="theme-color" content="#f8fafc">
   <meta name="description" content="iZJU-China CoLab，让每一次实验都有迹可循。面向 iGEM 团队的轻量科研协作与 Lab Book 平台。">
   <title>iZJU-China CoLab · 让每一次实验都有迹可循</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23182d2b'/%3E%3Cpath d='M19 18v28M45 18v28M19 24h26M19 40h26' stroke='%237dd3c7' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
@@ -11,9 +11,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./login.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
   <script src="./app.js" defer></script>
+  <script src="./login.js" defer></script>
 </head>
 <body>
   <svg class="svg-sprite" aria-hidden="true">
@@ -46,48 +47,30 @@
 
   <div class="login-screen" id="login-screen" role="dialog" aria-modal="true" aria-labelledby="login-title">
     <canvas id="login-canvas" aria-hidden="true"></canvas>
-    <canvas id="login-3d" aria-hidden="true"></canvas>
-    <div class="login-aurora aurora-a"></div><div class="login-aurora aurora-b"></div><div class="login-noise"></div>
-    <div class="login-shell">
-      <section class="login-story">
-        <div class="login-brand"><span class="brand-mark"><span></span><span></span><span></span></span><div><strong>iZJU-China CoLab</strong><small>X-BAT · RESEARCH OPERATING SYSTEM</small></div></div>
-        <div class="login-copy"><span class="login-overline"><i></i>X-BAT · RESEARCH OS</span><h1 id="login-title">Science,<br><span>in sync.</span></h1><p>为 iZJU-China 团队设计的科研协作空间。任务、实验记录与项目全景，在这里自然汇合。</p></div>
-        <div class="login-scene" id="login-art" aria-hidden="true">
-          <div class="scene-orbit orbit-one"></div><div class="scene-orbit orbit-two"></div>
-          <svg class="bat-svg" viewBox="0 0 600 330">
-            <defs><linearGradient id="bat-glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffffff" stop-opacity=".8"/><stop offset=".35" stop-color="#b8c9dc" stop-opacity=".36"/><stop offset=".7" stop-color="#d7d3e8" stop-opacity=".22"/><stop offset="1" stop-color="#8ea9c4" stop-opacity=".48"/></linearGradient><linearGradient id="bat-edge" x1="0" x2="1"><stop stop-color="#ffffff"/><stop offset=".5" stop-color="#8ba7c2"/><stop offset="1" stop-color="#d6e0ea"/></linearGradient><filter id="bat-shadow"><feDropShadow dx="0" dy="20" stdDeviation="18" flood-color="#66819d" flood-opacity=".2"/></filter></defs>
-            <g class="bat-object" transform="translate(75 22) scale(1.5)"><use href="#i-xbat" fill="url(#bat-glass)" stroke="url(#bat-edge)" stroke-width="1.2" filter="url(#bat-shadow)"/><use href="#i-xbat" fill="none" stroke="rgba(255,255,255,.7)" stroke-width=".35" transform="translate(1 -1)"/></g>
-            <g class="scene-data"><text x="75" y="68">LOW O₂</text><text x="448" y="265">GAL8 / MHC</text><path d="M111 75h48M430 245h55"/><circle cx="165" cy="75" r="2"/><circle cx="424" cy="245" r="2"/></g>
-          </svg>
-          <div class="scene-readout"><span>X-BAT / LIVE SPECIMEN</span><strong id="oxygen-readout">06.24<small>ppm O₂</small></strong><i></i><small id="scene-interaction-hint">拖动旋转 · 点击触发 X-BAT 飞行信号</small></div>
-        </div>
-        <div class="login-proof"><span>12 项半程项目任务</span><i></i><span>5 个赛季阶段</span><i></i><span>2 条真实 AI 工作流</span></div>
+    <div class="login-coordinate-grid" aria-hidden="true"></div>
+    <header class="login-topbar"><div class="login-wordmark"><span class="brand-mark"><span></span><span></span><span></span></span><div><strong>iZJU-China CoLab</strong><small>RESEARCH COLLABORATION SYSTEM</small></div></div><span class="login-system-status"><i></i><span id="login-cloud-label">正在连接</span></span></header>
+    <main class="login-layout">
+      <section class="login-context" aria-label="X-BAT 微粒流场说明">
+        <div class="login-context-copy"><span class="login-overline">X-BAT / INTERACTIVE RESEARCH FIELD</span><h1>让协作自然发生。</h1><p>以低氧趋化梯度与回声定位为隐喻，让每一项工作沿着清晰的路径汇入项目证据链。</p></div>
+        <div class="field-legend"><span><i class="legend-vector"></i>CHEMOTAXIS · 趋化矢量</span><span><i class="legend-sonar"></i>SONAR · 声呐波纹</span></div>
       </section>
-      <section class="login-panel">
-        <div class="glass-refraction"></div>
-        <div class="login-panel-top"><span class="eyebrow light">WELCOME BACK</span><span class="secure-label"><svg><use href="#i-shield"></use></svg><span id="login-cloud-label">正在连接</span></span></div>
-        <h2>选择你的工作身份</h2><p class="login-panel-desc">不同身份会看到不同的工作工具与项目视角。</p>
-        <div class="login-roles">
-          <button class="login-role selected" data-login-role="member"><span class="role-symbol member"><svg><use href="#i-flask"></use></svg></span><span><strong>林同学</strong><small>普通成员 · 认领任务与 AI 写 Lab Book</small></span><i class="role-radio"></i></button>
-          <button class="login-role" data-login-role="leader"><span class="role-symbol leader"><svg><use href="#i-target"></use></svg></span><span><strong>张同学</strong><small>任务负责人 · 发布任务与 AI 写 Protocol</small></span><i class="role-radio"></i></button>
-          <button class="login-role" data-login-role="admin"><span class="role-symbol admin"><svg><use href="#i-shield"></use></svg></span><span><strong>黄老师</strong><small>管理员 · 全景统筹与贡献证据回溯</small></span><i class="role-radio"></i></button>
+      <section class="login-panel" id="login-panel">
+        <div class="login-card-top"><span class="season-pill"><i></i>Biomed-X · 2027 Season</span><span class="card-index">01 / ACCESS</span></div>
+        <div class="login-title-block"><h2 id="login-title">iZJU-China CoLab</h2><p>选择你的工作视角，继续今天的研究。</p></div>
+        <div class="role-segmented" id="role-segmented" role="group" aria-label="选择身份">
+          <span class="role-slider" id="role-slider"></span>
+          <button class="selected" data-login-role="member" aria-pressed="true"><svg><use href="#i-flask"></use></svg>普通队员</button>
+          <button data-login-role="leader" aria-pressed="false"><svg><use href="#i-target"></use></svg>实验负责人</button>
+          <button data-login-role="admin" aria-pressed="false"><svg><use href="#i-shield"></use></svg>管理员</button>
         </div>
-        <button class="login-enter" id="enter-workspace"><span>以林同学身份进入</span><svg><use href="#i-arrow"></use></svg><i></i></button>
+        <div class="selected-profile"><span class="profile-avatar" id="login-avatar">林</span><div><strong id="login-profile-name">林同学</strong><small id="login-profile-detail">普通成员 · 认领任务与 AI 写 Lab Book</small></div><span class="profile-ready">READY</span></div>
+        <button class="login-enter" id="enter-workspace"><span>进入工作台</span><svg><use href="#i-arrow"></use></svg></button>
         <p class="login-disclaimer">演示身份仅切换界面权限，不涉及真实账号认证。</p>
-        <div class="login-panel-footer"><span><i class="live-dot"></i>Supabase / SiliconFlow</span><span>v2.0 · Midseason</span></div>
+        <div class="login-panel-footer"><span>Supabase / SiliconFlow</span><span>2027 · Midseason</span></div>
       </section>
-    </div>
-    <div class="login-footer"><span>DESIGNED FOR CURIOUS MINDS</span><span>浙江大学海宁国际校区 · iGEM 2027</span></div>
-  </div>
-
-  <div class="entry-loader hidden" id="entry-loader" role="status" aria-live="polite">
-    <div class="loader-aurora"></div>
-    <div class="loader-card">
-      <div class="loader-visual" aria-hidden="true"><div class="loader-grid"></div><svg viewBox="0 0 300 180"><path class="loader-flight-path" d="M35 112C70 50 190 22 250 60C305 105 185 150 95 132C65 126 40 120 35 112"/><g class="loader-bat"><g class="loader-wing-flap"><use href="#i-xbat" transform="scale(.32)"/></g><ellipse class="loader-bat-body" cx="48" cy="29" rx="4.5" ry="12"/></g><circle class="loader-point p1" cx="62" cy="92" r="3"/><circle class="loader-point p2" cx="178" cy="52" r="3"/><circle class="loader-point p3" cx="260" cy="51" r="3"/></svg><span class="loader-coordinate">XBT / FLIGHT PATH 07</span></div>
-      <span class="modal-eyebrow">X-BAT · WORKSPACE INITIALIZING</span><h2 id="loading-message">正在校准低氧航线</h2><p id="loading-detail">连接 X-BAT 项目上下文与今日任务</p>
-      <div class="loading-track"><i id="loading-fill"></i></div><div class="loading-readout"><span>ALIGNING RESEARCH GRAPH</span><strong id="loading-percent">0%</strong></div>
-      <div class="loading-nodes"><span class="active">低氧航线</span><span>Gal8 节点</span><span>记录同步</span><span>准备就绪</span></div>
-    </div>
+    </main>
+    <div class="login-field-status"><span><i></i><span id="field-status">iZJU-CHINA · CHEMOTAXIS & SONAR FIELD · 2027</span></span><span>移动以引导 · 点击以发出声呐</span></div>
+    <div class="login-footer"><span>DESIGNED FOR QUIET DISCOVERY</span><span>浙江大学海宁国际校区 · iGEM 2027</span></div>
   </div>
 
   <div class="ambient ambient-one"></div>
