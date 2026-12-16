@@ -2712,7 +2712,7 @@ function initializeFocusBat() {
     const flap = bursting ? Math.sin(time * 0.018) * 0.18 : Math.sin(time * 0.004) * 0.04;
     bat.setAttribute("transform", `translate(${x} ${y}) rotate(${angle}) scale(${1 + flap} ${1 - flap * 0.45})`);
     bat.style.stroke = bursting ? "#2e6f9b" : "";
-    bat.style.filter = bursting ? "drop-shadow(0 0 7px rgba(66,126,166,.3))" : "";
+    bat.style.filter = "none";
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

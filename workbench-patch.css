@@ -626,3 +626,96 @@ body::before {
   0%, 100% { opacity: 0.78; transform: translate(-50%, -50%) scale(0.96); }
   50% { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
 }
+
+.task-card,
+.board-column,
+.tag-filter,
+.focus-panel,
+.pulse-card,
+.today-card,
+.my-work-panel,
+.atlas-workspace,
+.atlas-inspector,
+.heatmap-card,
+.leaderboard-card,
+.evidence-card,
+.physical-button,
+.role-segmented,
+.main-nav {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.task-card {
+  background: linear-gradient(145deg, rgba(255,255,255,0.88), rgba(255,255,255,0.76)) !important;
+}
+
+.login-panel,
+.app-header,
+.role-slider,
+.nav-thumb,
+.modal,
+.celebration-modal {
+  backdrop-filter: blur(14px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(190%) !important;
+}
+
+.role-segmented button,
+.role-segmented button:hover,
+.role-segmented button:active,
+.role-segmented button:focus,
+.role-segmented button:focus-visible,
+.main-nav .nav-item,
+.main-nav .nav-item:hover,
+.main-nav .nav-item:active,
+.main-nav .nav-item:focus,
+.main-nav .nav-item:focus-visible {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+}
+
+.role-segmented button::after,
+.role-segmented button::before,
+.main-nav .nav-item::after,
+.main-nav .nav-item::before {
+  display: none !important;
+}
+
+.physical-button:not(.specular-active)::after {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+button,
+[role="button"],
+.role-control,
+.login-enter,
+.toast,
+.login-brand .brand-mark,
+.liquid-panel,
+.atlas-toolbar,
+.map-instructions,
+.map-match-count,
+.atlas-minimap,
+.scene-readout,
+.focus-panel .mechanism-strip {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.modal-backdrop {
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+.focus-bat,
+.focus-visual:hover .focus-bat,
+.focus-visual.wb-bat-active .focus-bat,
+.map-node:hover rect,
+.map-node:focus-visible rect,
+.map-node.selected rect,
+.loader-visual svg {
+  filter: none !important;
+}

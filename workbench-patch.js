@@ -20,7 +20,7 @@
   let batEffectVersion = 0;
   let batAngle = 0;
   let atlasFrame = 0;
-  const atlasMotion = { target: null, current: null };
+  const atlasMotion = { target: null, current: null, lastTime: 0 };
   let atlasClickTimer = 0;
   let atlasBoundSvg = null;
 
@@ -59,8 +59,7 @@
 
     if (typeof animateProgressRing === "function") {
       originals.progress = animateProgressRing;
-      animateProgressRing = function (...args) {
-        if (!desktop.matches && originals.progress) return originals.progress.apply(this, args);
+      animateProgressRing = function () {
         startProgressRing();
       };
     }
@@ -134,8 +133,25 @@
     } catch {}
   }
 
+  function resetProgressRing() {
+    const ring = document.getElementById("hero-progress-ring");
+    const value = document.getElementById("hero-progress-value");
+    if (!ring || !value) return;
+    if (progressFrame) cancelAnimationFrame(progressFrame);
+    if (originals.progress?.frame) cancelAnimationFrame(originals.progress.frame);
+    if (originals.progress) originals.progress.frame = null;
+    progressFrame = 0;
+    progressStartedAt = 0;
+    const radius = Number(ring.getAttribute("r")) || 65;
+    ring.style.transition = "none";
+    ring.style.strokeDashoffset = String(Math.PI * 2 * radius);
+    value.innerHTML = "0<span>%</span>";
+    setNativeProgressState(false);
+    try { workspaceEntered = false; } catch {}
+  }
+
   function startProgressRing() {
-    if (!desktop.matches || !boardVisible()) return;
+    if (!boardVisible() || !ringIsVisible) return;
     const now = performance.now();
     if (now - progressStartedAt < 180) return;
     progressStartedAt = now;
@@ -143,6 +159,8 @@
     const value = document.getElementById("hero-progress-value");
     if (!ring || !value) return;
     if (progressFrame) cancelAnimationFrame(progressFrame);
+    if (originals.progress?.frame) cancelAnimationFrame(originals.progress.frame);
+    if (originals.progress) originals.progress.frame = null;
     setNativeProgressState(true);
     const radius = Number(ring.getAttribute("r")) || 65;
     const circumference = Math.PI * 2 * radius;
@@ -446,15 +464,18 @@
     }
   }
 
-  function runAtlasMotion() {
+  function runAtlasMotion(time = performance.now()) {
     atlasFrame = 0;
     if (!atlasMotion.target) return;
     if (!atlasMotion.current) atlasMotion.current = readAtlasState();
+    const delta = atlasMotion.lastTime ? Math.min(100, Math.max(1, time - atlasMotion.lastTime)) : 1000 / 60;
+    atlasMotion.lastTime = time;
+    const blend = 1 - Math.pow(0.78, delta / (1000 / 60));
     const current = atlasMotion.current;
     const target = atlasMotion.target;
-    current.scale += (target.scale - current.scale) * 0.22;
-    current.panX += (target.panX - current.panX) * 0.22;
-    current.panY += (target.panY - current.panY) * 0.22;
+    current.scale += (target.scale - current.scale) * blend;
+    current.panX += (target.panX - current.panX) * blend;
+    current.panY += (target.panY - current.panY) * blend;
     syncAtlasState(current);
     const remaining = Math.abs(target.scale - current.scale) + Math.abs(target.panX - current.panX) + Math.abs(target.panY - current.panY);
     if (remaining > 0.0005) atlasFrame = requestAnimationFrame(runAtlasMotion);
@@ -462,13 +483,17 @@
       syncAtlasState(target, true);
       atlasMotion.current = { ...target };
       atlasMotion.target = null;
+      atlasMotion.lastTime = 0;
     }
   }
 
   function animateAtlasTo(target, duration = 190) {
     stopNativeAtlasAnimation();
     atlasMotion.target = { scale: target.scale, panX: target.panX, panY: target.panY };
-    if (!atlasFrame) atlasFrame = requestAnimationFrame(runAtlasMotion);
+    if (!atlasFrame) {
+      atlasMotion.lastTime = 0;
+      atlasFrame = requestAnimationFrame(runAtlasMotion);
+    }
   }
 
   function zoomAtlasTo(targetScale, point) {
@@ -755,11 +780,13 @@
       if (ring) {
         const ringObserver = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
-            const visible = entry.isIntersecting && entry.intersectionRatio > 0.25;
-            if (visible && !ringIsVisible && boardVisible()) startProgressRing();
+            const visible = entry.isIntersecting && entry.intersectionRatio >= 0.4;
+            const wasVisible = ringIsVisible;
             ringIsVisible = visible;
+            if (visible && !wasVisible && boardVisible()) startProgressRing();
+            if (!visible && entry.intersectionRatio === 0) resetProgressRing();
           });
-        }, { threshold: [0, 0.3, 0.65] });
+        }, { threshold: [0, 0.4] });
         ringObserver.observe(ring);
       }
     }
