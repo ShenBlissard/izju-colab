@@ -93,7 +93,8 @@ function addLoginSonar(x, y, strength = 0.75, spawn = true) {
 function spawnLoginSplash(x, y, count) {
   if (!loginField) return;
   const born = performance.now();
-  const total = Math.min(count, Math.max(0, 280 - loginField.particles.length));
+  const capacity = loginField.width >= 1000 ? 440 : 280;
+  const total = Math.min(count, Math.max(0, capacity - loginField.particles.length));
   for (let index = 0; index < total; index += 1) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 1 + Math.random() * 2.6;
@@ -101,7 +102,7 @@ function spawnLoginSplash(x, y, count) {
       x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
       phase: Math.random() * Math.PI * 2, size: 3.5 + Math.random() * 6,
       alpha: 0.5 + Math.random() * 0.35, palette: index % glassPalette.length, charge: 0,
-      transient: true, born, lifetime: 3000
+      transient: true, born, lifetime: 3600
     });
   }
 }
@@ -215,8 +216,8 @@ function installGlobalButtonPhysics() {
 function loginLife(particle, time) {
   const age = Math.max(0, time - particle.born);
   const lifetime = particle.lifetime || 3000;
-  const enter = Math.sin(clamp(age / 480, 0, 1) * Math.PI * 0.5);
-  const exit = Math.sin(clamp((lifetime - age) / 1200, 0, 1) * Math.PI * 0.5);
+  const enter = Math.sin(clamp(age / 1500, 0, 1) * Math.PI * 0.5);
+  const exit = Math.sin(clamp((lifetime - age) / 1500, 0, 1) * Math.PI * 0.5);
   return { alpha: enter * exit, size: enter * (0.86 + exit * 0.14), alive: age < lifetime };
 }
 function resetLoginParticle(particle, time, width, height) {
@@ -241,42 +242,97 @@ function dnaStrandPoint(step, strand, time, centerX, centerY, scale) {
     size: clamp(perspective, 0.72, 1.35)
   };
 }
-function rosettePoint(theta, layer, time, centerX, centerY, scale) {
-  const radius = (62 + 54 * Math.cos(5 * theta + layer * 0.16) + Math.sin(theta * 10 + time * 0.4) * 5) * (0.82 + layer * 0.12) * scale;
-  return { x: centerX + Math.cos(theta) * radius, y: centerY + Math.sin(theta) * radius * 0.72 };
+function wingSurfacePoint(side, unit, section, time, centerX, centerY, scale) {
+  const reach = 22 + unit * 228;
+  const upper = -Math.sin(unit * Math.PI) * 52 - Math.sin(unit * Math.PI * 2) * 10;
+  const lower = Math.sin(unit * Math.PI) * 34 - unit * 17;
+  const tilt = Math.sin(time * 0.48) * 0.12;
+  const x = side * reach * Math.cos(tilt);
+  const y = (section === 0 ? upper : lower) + side * reach * Math.sin(tilt) * 0.12;
+  return { x: centerX + x * scale, y: centerY + y * scale };
 }
 function morphPoint(index, total, pattern, centerX, centerY, time, scale) {
   if (pattern === 0) {
-    if (index < 112) {
-      const point = dnaStrandPoint(Math.floor(index / 2), index % 2, time, centerX, centerY, scale);
+    let strandCount = Math.min(112, Math.max(32, Math.floor(total * 0.78)));
+    strandCount -= strandCount % 2;
+    if (index < strandCount) {
+      const steps = Math.max(1, strandCount / 2 - 1);
+      const point = dnaStrandPoint(Math.floor(index / 2) / steps * 55, index % 2, time, centerX, centerY, scale);
       return { x: point.x, y: point.y, size: point.size, alpha: 0.7 + point.depth * 0.3 };
     }
-    const slot = index - 112;
-    const rung = slot % 28;
-    const rows = Math.max(1, Math.ceil((total - 112) / 28));
-    const fraction = (Math.floor(slot / 28) + 1) / (rows + 1);
-    const a = dnaStrandPoint(rung * 2, 0, time, centerX, centerY, scale);
-    const b = dnaStrandPoint(rung * 2, 1, time, centerX, centerY, scale);
+    const slot = index - strandCount;
+    const rungCount = Math.max(1, Math.min(28, total - strandCount));
+    const rung = slot % rungCount;
+    const rows = Math.max(1, Math.ceil((total - strandCount) / rungCount));
+    const fraction = (Math.floor(slot / rungCount) + 1) / (rows + 1);
+    const step = rungCount === 1 ? 27.5 : rung / (rungCount - 1) * 55;
+    const a = dnaStrandPoint(step, 0, time, centerX, centerY, scale);
+    const b = dnaStrandPoint(step, 1, time, centerX, centerY, scale);
     return { x: a.x + (b.x - a.x) * fraction, y: a.y + (b.y - a.y) * fraction, size: 0.62, alpha: 0.62 };
   }
-  if (pattern === 1) {
-    const outer = index % 2 === 0;
-    const unit = Math.floor(index / 2) / Math.max(1, Math.ceil(total / 2) - 1);
-    const staticAngle = unit * Math.PI * 2;
-    const angle = staticAngle + time * 0.22;
-    const highlighted = staticAngle < 0.62 || (staticAngle > 2.05 && staticAngle < 2.72) || (staticAngle > 4.18 && staticAngle < 4.92);
-    const radius = (outer ? 110 : 88) * scale;
-    return {
-      x: centerX + Math.cos(angle) * radius,
-      y: centerY + Math.sin(angle) * radius * 0.82,
-      size: highlighted ? 1.18 : 0.72,
-      alpha: highlighted ? 1 : 0.46
-    };
+  if (index < 8) {
+    return { x: centerX + Math.sin(time * 0.5) * 2 * scale, y: centerY + (index / 7 - 0.5) * 54 * scale, size: 0.82, alpha: 0.82 };
   }
-  const layer = index % 3;
-  const unit = Math.floor(index / 3) / Math.max(1, Math.ceil(total / 3) - 1);
-  const point = rosettePoint(unit * Math.PI * 2 + time * 0.16, layer, time, centerX, centerY, scale);
-  return { ...point, size: 0.72 + layer * 0.12, alpha: 0.58 + layer * 0.14 };
+  const side = index % 2 === 0 ? -1 : 1;
+  let slot = Math.floor((index - 8) / 2);
+  const outlinePairs = Math.max(8, Math.floor((total - 8) * 0.38));
+  if (slot < outlinePairs) {
+    const unit = slot / Math.max(1, outlinePairs - 1);
+    const section = slot < outlinePairs / 2 ? 0 : 1;
+    const point = wingSurfacePoint(side, unit, section, time, centerX, centerY, scale);
+    return { ...point, size: 0.62 + (1 - unit) * 0.34, alpha: 0.62 + (1 - unit) * 0.28 };
+  }
+  slot -= outlinePairs;
+  const rib = slot % 4;
+  const rows = Math.max(1, Math.ceil((Math.floor((total - 8) / 2) - outlinePairs) / 4));
+  const fraction = (Math.floor(slot / 4) + 1) / (rows + 1);
+  const unit = (rib + 1) / 5;
+  const outer = wingSurfacePoint(side, unit, rib % 2, time, centerX, centerY, scale);
+  const rootX = centerX + side * 18 * scale;
+  return { x: rootX + (outer.x - rootX) * fraction, y: centerY + (outer.y - centerY) * fraction, size: 0.64, alpha: 0.64 };
+}
+function makeBokehSprite() {
+  const sprite = document.createElement("canvas");
+  sprite.width = 128;
+  sprite.height = 128;
+  const ctx = sprite.getContext("2d");
+  const gradient = ctx.createRadialGradient(54, 48, 2, 64, 64, 62);
+  gradient.addColorStop(0, "rgba(255,255,255,.82)");
+  gradient.addColorStop(0.35, "rgba(203,221,240,.34)");
+  gradient.addColorStop(0.72, "rgba(148,174,199,.12)");
+  gradient.addColorStop(1, "rgba(148,174,199,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.beginPath();
+  ctx.arc(64, 64, 48, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(255,255,255,.4)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  return sprite;
+}
+function makeAstrolabeLayer(width, height) {
+  const layer = document.createElement("canvas");
+  layer.width = Math.round(width);
+  layer.height = Math.round(height);
+  const ctx = layer.getContext("2d");
+  const arcs = [
+    { x: 0.42, y: 1.16, rx: 0.78, ry: 0.92, start: 1.08, end: 1.92 },
+    { x: 0.66, y: 1.38, rx: 0.92, ry: 1.08, start: 1.12, end: 1.88 },
+    { x: 0.28, y: 1.52, rx: 0.68, ry: 1.22, start: 1.15, end: 1.85 }
+  ];
+  arcs.forEach((arc, index) => {
+    const gradient = ctx.createLinearGradient(0, 0, width, 0);
+    gradient.addColorStop(0, "rgba(120,147,176,0)");
+    gradient.addColorStop(0.18, `rgba(120,147,176,${0.08 + index * 0.015})`);
+    gradient.addColorStop(0.82, `rgba(120,147,176,${0.08 + index * 0.015})`);
+    gradient.addColorStop(1, "rgba(120,147,176,0)");
+    ctx.beginPath();
+    ctx.ellipse(width * arc.x, height * arc.y, width * arc.rx, height * arc.ry, 0, Math.PI * arc.start, Math.PI * arc.end);
+    ctx.strokeStyle = gradient;
+    ctx.lineWidth = 0.6;
+    ctx.stroke();
+  });
+  return layer;
 }
 function drawAmbientSpace(field, time) {
   const { context: ctx, width, height, mouse } = field;
@@ -288,60 +344,26 @@ function drawAmbientSpace(field, time) {
   const px = field.parallax.x;
   const py = field.parallax.y;
   const seconds = time * 0.001;
-  ctx.save();
-  for (let ribbon = 0; ribbon < 4; ribbon += 1) {
-    const baseY = height * (0.17 + ribbon * 0.205);
-    const left = -90;
-    const step = (width + 180) / 4;
-    const pointY = (x) => baseY + Math.sin(x * 0.0042 + seconds * 0.22 + ribbon * 1.4) * (18 + ribbon * 3) + py * (ribbon + 1) * 9 + (mouse.active ? Math.exp(-Math.pow((x - mouse.x) / 280, 2)) * (mouse.y - baseY) * 0.055 : 0);
-    ctx.beginPath();
-    ctx.moveTo(left + px * (ribbon + 1) * 9, pointY(left));
-    for (let segment = 0; segment < 4; segment += 1) {
-      const x0 = left + segment * step;
-      const x3 = x0 + step;
-      const y0 = pointY(x0);
-      const y3 = pointY(x3);
-      ctx.bezierCurveTo(x0 + step * 0.33 + px * 12, y0 + Math.sin(seconds * 0.3 + segment + ribbon) * 15, x0 + step * 0.66 - px * 12, y3 - Math.sin(seconds * 0.26 + segment) * 15, x3 + px * (ribbon + 1) * 9, y3);
-    }
-    ctx.strokeStyle = `rgba(148,174,199,${0.12 + ribbon * 0.02})`;
-    ctx.lineWidth = 0.8 + ribbon * 0.12;
-    ctx.stroke();
-  }
-  const rings = [
-    { x: width * 0.08, y: height * 0.2, r: 62 },
-    { x: width * 0.9, y: height * 0.76, r: 84 },
-    { x: width * 0.18, y: height * 0.84, r: 42 }
-  ];
-  rings.forEach((ring, index) => {
-    const x = ring.x - px * (16 + index * 5);
-    const y = ring.y - py * (13 + index * 4);
-    ctx.beginPath();
-    ctx.arc(x, y, ring.r, 0, Math.PI * 2);
-    ctx.arc(x, y, ring.r * 0.72, 0, Math.PI * 2);
-    ctx.strokeStyle = `rgba(148,174,199,${0.1 + index * 0.018})`;
-    ctx.lineWidth = 0.85;
-    ctx.stroke();
-    ctx.beginPath();
-    for (let tick = 0; tick < 24; tick += 1) {
-      const angle = tick / 24 * Math.PI * 2 + seconds * 0.018 * (index % 2 ? -1 : 1);
-      const inner = ring.r + (tick % 6 === 0 ? -5 : -2);
-      ctx.moveTo(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner);
-      ctx.lineTo(x + Math.cos(angle) * (ring.r + 3), y + Math.sin(angle) * (ring.r + 3));
-    }
-    ctx.moveTo(x - 9, y);
-    ctx.lineTo(x + 9, y);
-    ctx.moveTo(x, y - 9);
-    ctx.lineTo(x, y + 9);
-    ctx.strokeStyle = "rgba(120,147,176,.13)";
-    ctx.stroke();
+  const camera = field.mode === "boids" ? clamp((time - field.modeStart) / 1200, 0, 1) : 0;
+  ctx.globalAlpha = 1 - camera;
+  ctx.drawImage(field.arcSprite, -px * 12, -py * 10, width, height);
+  field.bokeh.forEach((orb, index) => {
+    const baseX = orb.x * width + Math.sin(seconds * orb.speed + orb.phase) * 18 - px * (8 + index % 3);
+    const baseY = orb.y * height + Math.cos(seconds * orb.speed * 0.8 + orb.phase) * 15 - py * 9;
+    const x = width * 0.5 + (baseX - width * 0.5) * (1 + camera * 1.2);
+    const y = height * 0.5 + (baseY - height * 0.5) * (1 + camera * 1.2);
+    const radius = orb.radius * (1 + camera * 0.9);
+    const size = radius * 2;
+    ctx.globalAlpha = orb.alpha * (1 - camera);
+    ctx.drawImage(field.bokehSprite, x - radius, y - radius, size, size);
   });
-  ctx.restore();
+  ctx.globalAlpha = 1;
 }
 function drawMorphDetails(field, time) {
   if (!field.morph || field.charge.active) return;
   const { context: ctx, width, height, morph } = field;
   const elapsed = Math.max(0, (time - morph.start) * 0.001);
-  const strength = clamp((elapsed - 0.25) / 0.55, 0, 1) * (1 - clamp((elapsed - 3.4) / 0.75, 0, 1));
+  const strength = clamp((elapsed - 0.25) / 0.55, 0, 1) * (1 - clamp((elapsed - 2.5) / 0.8, 0, 1));
   if (strength <= 0) return;
   const scale = Math.min(width, height) / 560;
   ctx.save();
@@ -358,58 +380,51 @@ function drawMorphDetails(field, time) {
       ctx.lineWidth = 0.75 + depth * 0.45;
       ctx.stroke();
     }
-  } else if (morph.pattern === 1) {
-    const rotation = elapsed * 0.22;
-    ctx.beginPath();
-    ctx.ellipse(morph.centerX, morph.centerY, 110 * scale, 110 * scale * 0.82, 0, 0, Math.PI * 2);
-    ctx.ellipse(morph.centerX, morph.centerY, 88 * scale, 88 * scale * 0.82, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = "rgba(120,147,176,.16)";
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-    const arcs = [[0, 0.62, "ORI"], [2.05, 2.72, "PROMOTER"], [4.18, 4.92, "GAL8"]];
-    ctx.font = "8px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textAlign = "center";
-    arcs.forEach(([start, end, label], index) => {
-      ctx.beginPath();
-      ctx.ellipse(morph.centerX, morph.centerY, 110 * scale, 110 * scale * 0.82, 0, start + rotation, end + rotation);
-      ctx.strokeStyle = `rgba(${index === 2 ? "120,147,176" : "148,174,199"},.48)`;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-      const middle = (start + end) * 0.5 + rotation;
-      ctx.fillStyle = "rgba(120,147,176,.64)";
-      ctx.fillText(label, morph.centerX + Math.cos(middle) * 137 * scale, morph.centerY + Math.sin(middle) * 112 * scale);
-    });
-    ctx.beginPath();
-    for (let tick = 0; tick < 48; tick += 1) {
-      const angle = tick / 48 * Math.PI * 2 + rotation;
-      const inner = 116 * scale;
-      const outer = (tick % 6 === 0 ? 126 : 121) * scale;
-      ctx.moveTo(morph.centerX + Math.cos(angle) * inner, morph.centerY + Math.sin(angle) * inner * 0.82);
-      ctx.lineTo(morph.centerX + Math.cos(angle) * outer, morph.centerY + Math.sin(angle) * outer * 0.82);
-    }
-    ctx.strokeStyle = "rgba(148,174,199,.26)";
-    ctx.lineWidth = 0.75;
-    ctx.stroke();
   } else {
-    for (let layer = 0; layer < 3; layer += 1) {
-      ctx.beginPath();
-      for (let step = 0; step <= 150; step += 1) {
-        const point = rosettePoint(step / 150 * Math.PI * 2 + elapsed * 0.16, layer, elapsed, morph.centerX, morph.centerY, scale);
-        if (step === 0) ctx.moveTo(point.x, point.y);
-        else ctx.lineTo(point.x, point.y);
+    ctx.strokeStyle = "rgba(120,147,176,.34)";
+    ctx.lineWidth = 0.8;
+    for (const side of [-1, 1]) {
+      for (let section = 0; section < 2; section += 1) {
+        ctx.beginPath();
+        for (let step = 0; step <= 64; step += 1) {
+          const point = wingSurfacePoint(side, step / 64, section, elapsed, morph.centerX, morph.centerY, scale);
+          if (step === 0) ctx.moveTo(point.x, point.y);
+          else ctx.lineTo(point.x, point.y);
+        }
+        ctx.stroke();
       }
-      ctx.strokeStyle = `rgba(148,174,199,${0.1 + layer * 0.04})`;
-      ctx.lineWidth = 0.8 + layer * 0.12;
-      ctx.stroke();
+      for (let rib = 0; rib < 3; rib += 1) {
+        const unit = (rib + 1) / 4;
+        const upper = wingSurfacePoint(side, unit, 0, elapsed, morph.centerX, morph.centerY, scale);
+        const lower = wingSurfacePoint(side, unit, 1, elapsed, morph.centerX, morph.centerY, scale);
+        ctx.beginPath();
+        ctx.moveTo(morph.centerX + side * 18 * scale, morph.centerY);
+        ctx.lineTo(upper.x, upper.y);
+        ctx.moveTo(morph.centerX + side * 18 * scale, morph.centerY);
+        ctx.lineTo(lower.x, lower.y);
+        ctx.strokeStyle = "rgba(148,174,199,.24)";
+        ctx.stroke();
+      }
     }
+    ctx.beginPath();
+    ctx.moveTo(morph.centerX, morph.centerY - 30 * scale);
+    ctx.lineTo(morph.centerX, morph.centerY + 30 * scale);
+    ctx.strokeStyle = "rgba(120,147,176,.36)";
+    ctx.stroke();
   }
   ctx.restore();
 }
 function startMorph(x, y) {
   if (!loginField) return;
-  loginField.morph = { start: performance.now(), pattern: loginField.morphIndex % 3, centerX: x, centerY: y };
+  const radius = loginField.width >= 1000 ? 280 : 240;
+  let count = 0;
+  loginField.particles.forEach((particle) => {
+    particle.recruited = Math.hypot(particle.x - x, particle.y - y) <= radius;
+    particle.morphIndex = particle.recruited ? count++ : -1;
+  });
+  loginField.morph = { start: performance.now(), pattern: loginField.morphIndex % 2, centerX: x, centerY: y, radius, count };
   loginField.morphIndex += 1;
-  $("#field-status").textContent = ["3D DNA · BASE-PAIR ASSEMBLY", "PLASMID VECTOR · ORI / PROMOTER / GAL8", "BIOSONAR ROSETTE · HARMONIC BLOOM"][loginField.morph.pattern];
+  $("#field-status").textContent = ["3D DNA · LOCAL BASE-PAIR ASSEMBLY", "PARAMETRIC WING · LOCAL TOPOLOGY"][loginField.morph.pattern];
 }
 function startLoginCanvas() {
   stopLoginCanvas();
@@ -422,7 +437,7 @@ function startLoginCanvas() {
   const abort = new AbortController();
   loginField = {
     canvas, context, abort, running: true, frame: 0, width: 0, height: 0,
-    particles: [], shockwaves: [], sprites: makeGlassSprites(),
+    particles: [], shockwaves: [], sprites: makeGlassSprites(), bokehSprite: makeBokehSprite(), bokeh: [], arcSprite: null,
     mouse: { x: 0, y: 0, previousX: 0, previousY: 0, vx: 0, vy: 0, active: false, lastMove: 0 },
     parallax: { x: 0, y: 0 },
     charge: { active: false, x: 0, y: 0, start: 0, level: 0 },
@@ -442,14 +457,30 @@ function startLoginCanvas() {
     const previousHeight = loginField.height;
     loginField.width = width;
     loginField.height = height;
+    if (width >= 1000) {
+      loginField.arcSprite = makeAstrolabeLayer(width, height);
+      if (!loginField.bokeh.length) {
+        loginField.bokeh = Array.from({ length: 10 }, (_, index) => ({
+          x: index % 2 ? 0.82 + Math.random() * 0.14 : 0.03 + Math.random() * 0.14,
+          y: 0.08 + Math.random() * 0.84,
+          radius: 25 + Math.random() * 40,
+          alpha: 0.05 + Math.random() * 0.06,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.035 + Math.random() * 0.035
+        }));
+      }
+    } else {
+      loginField.arcSprite = null;
+      loginField.bokeh = [];
+    }
     if (!loginField.particles.length) {
       const now = performance.now();
-      const count = Math.min(160, Math.max(130, Math.round(width * height / 7000)));
+      const count = width >= 1000 ? Math.min(320, Math.max(260, Math.round(width * height / 5000))) : Math.min(160, Math.max(130, Math.round(width * height / 7000)));
       loginField.particles = Array.from({ length: count }, (_, index) => ({
         x: Math.random() * width, y: Math.random() * height,
         vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
-        phase: Math.random() * Math.PI * 2, size: 4 + Math.random() * 8,
-        alpha: 0.42 + Math.random() * 0.36, palette: index % glassPalette.length,
+        phase: Math.random() * Math.PI * 2, size: 3 + Math.pow(Math.random(), 1.7) * 10,
+        alpha: 0.3 + Math.random() * 0.48, palette: index % glassPalette.length,
         charge: 0, transient: false, born: now - Math.random() * 360, lifetime: 22000 + Math.random() * 10000
       }));
     } else if (previousWidth && previousHeight) {
@@ -494,6 +525,11 @@ function startLoginCanvas() {
       }
     }
     drawMorphDetails(field, time);
+    if (field.morph && time - field.morph.start >= 4000) {
+      field.particles.forEach((particle) => { particle.recruited = false; particle.morphIndex = -1; });
+      field.morph = null;
+      $("#field-status").textContent = "X-BAT · GLASS DROPLETS / CHEMOTAXIS FIELD";
+    }
     for (const wave of field.shockwaves) {
       const elapsed = Math.max(0, (time - wave.start) * 0.001);
       const radius = elapsed * (240 + wave.strength * 100);
@@ -561,6 +597,7 @@ function startLoginCanvas() {
       let morphSize = 1;
       let morphAlpha = 1;
       let assembling = false;
+      let cameraScale = 1;
       const flow = flowAt(particle.x, particle.y, seconds);
       let ax = flow.x * 0.012;
       let ay = flow.y * 0.012;
@@ -601,7 +638,7 @@ function startLoginCanvas() {
           ay += dy / distance * force + (dx / distance) * force * 0.55;
         }
       }
-      if (field.morph && !charge.active) {
+      if (field.morph && particle.recruited && !charge.active) {
         const elapsed = Math.max(0, (time - field.morph.start) * 0.001);
         const dx = particle.x - field.morph.centerX;
         const dy = particle.y - field.morph.centerY;
@@ -609,12 +646,12 @@ function startLoginCanvas() {
         if (elapsed < 0.28) {
           ax += dx / distance * 0.055;
           ay += dy / distance * 0.055;
-        } else if (elapsed < 4.7) {
-          const target = morphPoint(particleIndex, field.particles.length, field.morph.pattern, field.morph.centerX, field.morph.centerY, elapsed, Math.min(width, height) / 560);
-          const visualBlend = elapsed < 3.4 ? 1 : 1 - clamp((elapsed - 3.4) / 1.3, 0, 1);
+        } else if (elapsed < 4) {
+          const target = morphPoint(particle.morphIndex, field.morph.count, field.morph.pattern, field.morph.centerX, field.morph.centerY, elapsed, Math.min(width, height) / 560);
+          const visualBlend = elapsed < 2.5 ? 1 : 1 - clamp((elapsed - 2.5) / 1.5, 0, 1);
           morphSize = 1 + (target.size - 1) * visualBlend;
           morphAlpha = 1 + (target.alpha - 1) * visualBlend;
-          if (elapsed < 3.4) {
+          if (elapsed < 2.5) {
             assembling = true;
             ax += (target.x - particle.x) * 0.045;
             ay += (target.y - particle.y) * 0.045;
@@ -622,49 +659,24 @@ function startLoginCanvas() {
             ax += dx / distance * 0.006 + flow.x * 0.008;
             ay += dy / distance * 0.006 + flow.y * 0.008;
           }
-        } else {
-          field.morph = null;
-          $("#field-status").textContent = "X-BAT · GLASS DROPLETS / CHEMOTAXIS FIELD";
         }
       }
-      if (field.mode === "boids") {
-        let count = 0;
-        let centerX = 0;
-        let centerY = 0;
-        let averageVx = 0;
-        let averageVy = 0;
-        let separationX = 0;
-        let separationY = 0;
-        for (const other of field.particles) {
-          if (other === particle) continue;
-          const dx = other.x - particle.x;
-          const dy = other.y - particle.y;
-          const distance = Math.hypot(dx, dy);
-          if (distance < 80) {
-            count += 1;
-            centerX += other.x;
-            centerY += other.y;
-            averageVx += other.vx;
-            averageVy += other.vy;
-            if (distance < 30 && distance > 0.01) {
-              separationX -= dx / distance * (30 - distance) / 30;
-              separationY -= dy / distance * (30 - distance) / 30;
-            }
-          }
-        }
-        if (count) {
-          ax += (centerX / count - particle.x) * 0.00016 + (averageVx / count - particle.vx) * 0.012 + separationX * 0.018;
-          ay += (centerY / count - particle.y) * 0.00016 + (averageVy / count - particle.vy) * 0.012 + separationY * 0.018;
-        }
-        const dx = particle.x - width * 0.5;
-        const dy = particle.y - height * 0.5;
-        const distance = Math.hypot(dx, dy) || 1;
-        ax += dx / distance * 0.012 + Math.sin(particle.y * 0.008 + seconds) * 0.006;
-        ay += dy / distance * 0.012 + Math.cos(particle.x * 0.006 + seconds) * 0.006;
+      if (field.mode === "boids" && particle.exit) {
+        const progress = clamp((time - field.modeStart) / 1200, 0, 1);
+        const eased = 1 - Math.pow(1 - progress, 2);
+        const exit = particle.exit;
+        const spread = 1 + eased * (1.8 + exit.depth * 1.6);
+        const dx = exit.x - width * 0.5;
+        const dy = exit.y - height * 0.5;
+        const targetX = width * 0.5 + dx * spread - dy * exit.curve * eased;
+        const targetY = height * 0.5 + dy * spread + dx * exit.curve * eased;
+        ax += (targetX - particle.x) * 0.08;
+        ay += (targetY - particle.y) * 0.08;
+        cameraScale = 1 + eased * (0.8 + exit.depth * 1.2);
       }
-      particle.vx = (particle.vx + ax) * (field.mode === "field" ? (assembling ? 0.9 : 0.965) : 0.985);
-      particle.vy = (particle.vy + ay) * (field.mode === "field" ? (assembling ? 0.9 : 0.965) : 0.985);
-      const maxSpeed = field.morph && !charge.active ? 9.5 : field.mode === "field" ? (charge.active ? 7.5 : 4.8) : 5.5;
+      particle.vx = (particle.vx + ax) * (field.mode === "field" ? (assembling ? 0.9 : 0.965) : 0.92);
+      particle.vy = (particle.vy + ay) * (field.mode === "field" ? (assembling ? 0.9 : 0.965) : 0.92);
+      const maxSpeed = field.mode === "boids" ? 12 : field.morph && particle.recruited && !charge.active ? 9.5 : charge.active ? 7.5 : 4.8;
       const speed = Math.hypot(particle.vx, particle.vy);
       if (speed > maxSpeed) {
         particle.vx = particle.vx / speed * maxSpeed;
@@ -672,7 +684,7 @@ function startLoginCanvas() {
       }
       particle.x += particle.vx;
       particle.y += particle.vy;
-      if (!particle.transient && (particle.x < -25 || particle.x > width + 25 || particle.y < -25 || particle.y > height + 25)) {
+      if (field.mode === "field" && !particle.transient && (particle.x < -25 || particle.x > width + 25 || particle.y < -25 || particle.y > height + 25)) {
         resetLoginParticle(particle, time, width, height);
         life = loginLife(particle, time);
       }
@@ -683,7 +695,7 @@ function startLoginCanvas() {
         const trail = Math.min(18, speed * 4);
         nextTrailSegments[particle.palette].push([particle.x - nx * trail, particle.y - ny * trail, particle.x, particle.y]);
       }
-      const size = particle.size * (1 + particle.charge * 0.6) * life.size * morphSize;
+      const size = particle.size * (1 + particle.charge * 0.6) * life.size * morphSize * cameraScale;
       if (life.alpha > 0 && size > 0.01) {
         ctx.globalAlpha = Math.min(1, alpha + particle.charge * 0.35 * life.alpha);
         ctx.drawImage(field.sprites[particle.palette], particle.x - size, particle.y - size, size * 2, size * 2);
@@ -775,17 +787,18 @@ function startLoginCanvas() {
 }
 function runEntryTransition() {
   return new Promise((resolve) => {
-    $("#entry-loading-fill").style.width = "0%";
-    $("#entry-loading-percent").textContent = "0%";
+    const loader = $("#entry-loader");
+    const ring = $("#entry-loading-ring");
+    const circumference = Math.PI * 72;
+    loader.setAttribute("aria-valuenow", "0");
+    ring.style.strokeDashoffset = String(circumference);
     const start = performance.now();
     function frame(now) {
       const progress = clamp((now - start) / 1200, 0, 1);
       const eased = 1 - Math.pow(1 - progress, 3);
       const percent = Math.round(eased * 100);
-      $("#entry-loading-fill").style.width = `${percent}%`;
-      $("#entry-loading-percent").textContent = `${percent}%`;
-      $("#entry-loading-message").textContent = percent < 38 ? "正在同步今日研究" : percent < 78 ? "正在对齐项目节点" : "正在打开工作台";
-      $("#entry-loading-detail").textContent = percent < 38 ? "对齐任务、Lab Book 与项目节点" : percent < 78 ? "同步成员身份与全景图谱" : "准备继续你的下一次发现";
+      ring.style.strokeDashoffset = String(circumference * (1 - eased));
+      loader.setAttribute("aria-valuenow", String(percent));
       if (progress < 1) requestAnimationFrame(frame);
       else resolve();
     }
@@ -803,16 +816,17 @@ async function enterWorkspace() {
     loginField.charge.active = false;
     loginField.mode = "boids";
     loginField.modeStart = performance.now();
-    const centerX = loginField.width * 0.5;
-    const centerY = loginField.height * 0.5;
+    loginField.morph = null;
     loginField.particles.forEach((particle) => {
-      const dx = particle.x - centerX;
-      const dy = particle.y - centerY;
-      const distance = Math.hypot(dx, dy) || 1;
-      particle.vx += dx / distance * (0.8 + Math.random() * 0.8);
-      particle.vy += dy / distance * (0.8 + Math.random() * 0.8);
+      particle.recruited = false;
+      particle.exit = {
+        x: particle.x,
+        y: particle.y,
+        depth: 0.35 + Math.random() * 0.9,
+        curve: (Math.random() - 0.5) * 0.32
+      };
     });
-    $("#field-status").textContent = "BOIDS · NATURAL FLUID DISPERSAL";
+    $("#field-status").textContent = "Z-AXIS · CAMERA FLY-THROUGH";
   }
   $("#login-screen").classList.add("leaving");
   document.body.classList.add("workspace-entering");

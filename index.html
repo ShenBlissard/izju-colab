@@ -75,15 +75,12 @@
     <div class="login-footer"><span>DESIGNED FOR QUIET DISCOVERY</span><span>浙江大学海宁国际校区 · iGEM 2027</span></div>
   </div>
 
-  <div class="entry-loader hidden" id="entry-loader" role="status" aria-live="polite">
-    <div class="entry-loader-card">
-      <div class="entry-loader-orbit" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
-      <span class="entry-loader-eyebrow">X-BAT · WORKSPACE LOADING</span>
-      <h2 id="entry-loading-message">正在同步今日研究</h2>
-      <p id="entry-loading-detail">对齐任务、Lab Book 与项目节点</p>
-      <div class="entry-loading-track"><i id="entry-loading-fill"></i></div>
-      <div class="entry-loading-readout"><span>ALIGNING RESEARCH GRAPH</span><strong id="entry-loading-percent">0%</strong></div>
-    </div>
+  <div class="entry-loader hidden" id="entry-loader" role="progressbar" aria-label="正在进入工作台" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <svg class="entry-loader-orbit" viewBox="0 0 88 88" aria-hidden="true">
+      <defs><linearGradient id="entry-loader-gradient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F8FCFF"/><stop offset=".55" stop-color="#B8CBE0"/><stop offset="1" stop-color="#7893B0"/></linearGradient></defs>
+      <circle class="entry-loader-track" cx="44" cy="44" r="36"/>
+      <circle class="entry-loader-value" id="entry-loading-ring" cx="44" cy="44" r="36"/>
+    </svg>
   </div>
 
   <div class="ambient ambient-one"></div>
@@ -119,7 +116,7 @@
           <div class="focus-topline"><span class="eyebrow"><span class="live-dot"></span>CURRENT RESEARCH FOCUS</span><span class="focus-sequence">X-BAT / WORKSTREAM 04</span></div>
           <div class="focus-layout">
             <div class="focus-copy"><span class="focus-label">当前科学目标</span><h1>验证工程菌的低氧入胞效率</h1><p>比较不同 MOI 条件下的胞内定植差异，为 Gal8 异噬激活实验确定可靠的工程菌工作浓度。</p><div class="focus-meta"><span><svg><use href="#i-target"></use></svg>机制验证</span><span><svg><use href="#i-users"></use></svg>湿实验 × 干实验</span><span><svg><use href="#i-clock"></use></svg>本周关键路径</span></div></div>
-            <div class="focus-visual" role="button" tabindex="0" aria-label="触发 X-BAT 蝙蝠信号"><div class="focus-halo" aria-hidden="true"></div><div class="focus-radar"></div><svg viewBox="0 0 240 165"><path class="focus-flight-line" d="M16 125Q107 5 226 63"/><g class="focus-bat"><use href="#i-xbat"/></g><circle class="focus-map-point p1" cx="38" cy="102" r="3"/><circle class="focus-map-point p2" cx="175" cy="42" r="3"/><text x="120" y="153" text-anchor="middle">点击蝙蝠 · 触发 X-BAT 信号</text></svg><span class="focus-interaction-dot"></span></div>
+            <div class="focus-visual" role="button" tabindex="0" aria-label="触发 X-BAT 蝙蝠信号"><div class="focus-halo" aria-hidden="true"></div><div class="focus-radar"></div><svg viewBox="0 0 240 165"><g class="focus-bat"><use href="#i-xbat"/></g><circle class="focus-map-point p1" cx="38" cy="102" r="3"/><circle class="focus-map-point p2" cx="175" cy="42" r="3"/><text x="120" y="153" text-anchor="middle">点击蝙蝠 · 触发 X-BAT 信号</text></svg><span class="focus-interaction-dot"></span></div>
           </div>
           <div class="mechanism-strip">
             <div class="mechanism-title"><span>X-BAT / MECHANISM</span><small>从工程菌到免疫激活</small></div>

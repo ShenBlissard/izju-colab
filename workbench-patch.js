@@ -19,6 +19,8 @@
   let batFlight = null;
   let batEffectVersion = 0;
   let batAngle = 0;
+  let batArcs = [];
+  const batAura = { x: 0, y: 0, targetX: 0, targetY: 0, opacity: 0, targetOpacity: 0, rect: null, bound: false };
   let atlasFrame = 0;
   const atlasMotion = { target: null, current: null, lastTime: 0 };
   let atlasClickTimer = 0;
@@ -193,69 +195,137 @@
     progressFrame = requestAnimationFrame(frame);
   }
 
-  function makeBatAuraSprite() {
-    const sprite = document.createElement("canvas");
-    sprite.width = 256;
-    sprite.height = 256;
-    const ctx = sprite.getContext("2d");
-    const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 126);
-    gradient.addColorStop(0, "rgba(184,203,224,.52)");
-    gradient.addColorStop(0.3, "rgba(184,203,224,.28)");
-    gradient.addColorStop(0.66, "rgba(203,221,240,.09)");
-    gradient.addColorStop(1, "rgba(203,221,240,0)");
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, 256, 256);
-    return sprite;
+  function prepareAstrolabe(visual, svg, defs) {
+    const existing = visual.querySelectorAll(".wb-astrolabe-arc");
+    if (existing.length === 3) {
+      batArcs = Array.from(existing);
+      return;
+    }
+    svg.querySelector(".focus-flight-line")?.remove();
+    const polar = (cx, cy, radius, angle) => [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
+    const configurations = [
+      { radius: 88, start: -166, end: -18, dot: 0.56 },
+      { radius: 68, start: 16, end: 157, dot: 0.38 },
+      { radius: 50, start: 154, end: 292, dot: null }
+    ];
+    batArcs = configurations.map((config, index) => {
+      const gradient = document.createElementNS(SVG_NS, "linearGradient");
+      gradient.id = `wb-astrolabe-gradient-${index}`;
+      gradient.setAttribute("x1", "0%");
+      gradient.setAttribute("x2", "100%");
+      gradient.setAttribute("y1", index === 1 ? "100%" : "0%");
+      gradient.setAttribute("y2", index === 1 ? "0%" : "100%");
+      [[0, 0], [0.2, 0.42], [0.78, 0.42], [1, 0]].forEach(([offset, opacity]) => {
+        const stop = document.createElementNS(SVG_NS, "stop");
+        stop.setAttribute("offset", String(offset));
+        stop.setAttribute("stop-color", "#7894B4");
+        stop.setAttribute("stop-opacity", String(opacity));
+        gradient.append(stop);
+      });
+      defs.append(gradient);
+      const group = document.createElementNS(SVG_NS, "g");
+      group.setAttribute("class", "wb-astrolabe-arc");
+      const start = config.start * Math.PI / 180;
+      const end = config.end * Math.PI / 180;
+      const a = polar(120, 82, config.radius, start);
+      const b = polar(120, 82, config.radius, end);
+      const path = document.createElementNS(SVG_NS, "path");
+      path.setAttribute("d", `M ${a[0]} ${a[1]} A ${config.radius} ${config.radius} 0 0 1 ${b[0]} ${b[1]}`);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", `url(#${gradient.id})`);
+      path.setAttribute("stroke-width", String(0.8 + index * 0.08));
+      path.setAttribute("stroke-linecap", "round");
+      group.append(path);
+      if (config.dot !== null) {
+        const point = polar(120, 82, config.radius, start + (end - start) * config.dot);
+        const dot = document.createElementNS(SVG_NS, "circle");
+        dot.setAttribute("cx", String(point[0]));
+        dot.setAttribute("cy", String(point[1]));
+        dot.setAttribute("r", "1.25");
+        dot.setAttribute("fill", "#A9C3E0");
+        group.append(dot);
+      }
+      svg.insertBefore(group, svg.querySelector(".focus-bat"));
+      return group;
+    });
   }
 
-  function drawBatBloom(prepared, time) {
+  function bindBatAura(visual) {
+    if (batAura.bound) return;
+    batAura.bound = true;
+    const updateRect = () => {
+      batAura.rect = visual.getBoundingClientRect();
+    };
+    const ensureFrame = () => {
+      if (!batFrame) batFrame = requestAnimationFrame(animateBat);
+    };
+    visual.addEventListener("pointerenter", (event) => {
+      updateRect();
+      batAura.targetX = event.clientX;
+      batAura.targetY = event.clientY;
+      batAura.targetOpacity = 1;
+      ensureFrame();
+    }, { passive: true });
+    visual.addEventListener("pointermove", (event) => {
+      batAura.targetX = event.clientX;
+      batAura.targetY = event.clientY;
+      batAura.targetOpacity = 1;
+      ensureFrame();
+    }, { passive: true });
+    visual.addEventListener("pointerleave", () => { batAura.targetOpacity = 0; }, { passive: true });
+    visual.addEventListener("pointerdown", (event) => {
+      updateRect();
+      batAura.targetX = event.clientX;
+      batAura.targetY = event.clientY;
+      batAura.targetOpacity = 1;
+      ensureFrame();
+    }, { passive: true });
+    visual.addEventListener("pointerup", (event) => {
+      if (event.pointerType !== "mouse") batAura.targetOpacity = 0;
+    }, { passive: true });
+    visual.addEventListener("pointercancel", () => { batAura.targetOpacity = 0; }, { passive: true });
+    window.addEventListener("resize", () => { batAura.rect = null; }, { passive: true });
+  }
+
+  function updateBatAura(prepared) {
+    const halo = prepared.visual.querySelector(".focus-halo");
+    if (!halo) return;
+    if (!batAura.rect && (batAura.targetOpacity || batAura.opacity)) batAura.rect = prepared.visual.getBoundingClientRect();
+    if (!batAura.rect) return;
+    if (batAura.opacity < 0.001 && batAura.targetOpacity && batAura.x === 0) {
+      batAura.x = batAura.targetX - batAura.rect.left;
+      batAura.y = batAura.targetY - batAura.rect.top;
+    }
+    batAura.x += (batAura.targetX - batAura.rect.left - batAura.x) * 0.14;
+    batAura.y += (batAura.targetY - batAura.rect.top - batAura.y) * 0.14;
+    batAura.opacity += (batAura.targetOpacity - batAura.opacity) * 0.12;
+    const clearance = Math.min(batAura.x, batAura.y, batAura.rect.width - batAura.x, batAura.rect.height - batAura.y);
+    const edgeFade = clampNumber(clearance / 60, 0, 1);
+    const opacity = batAura.opacity * edgeFade;
+    halo.style.left = `${batAura.x}px`;
+    halo.style.top = `${batAura.y}px`;
+    halo.style.opacity = String(opacity);
+    halo.style.transform = `translate(-50%, -50%) scale(${0.92 + opacity * 0.08})`;
+  }
+
+  function drawBatWaves(prepared, time) {
     const ctx = prepared.bloomContext;
     if (!ctx) return;
     ctx.clearRect(0, 0, 480, 330);
-    const breath = 0.5 + Math.sin(time * 0.0014) * 0.5;
-    const auraSize = 150 + breath * 12;
-    ctx.globalAlpha = 0.28 + breath * 0.06;
-    ctx.drawImage(prepared.aura, 240 - auraSize / 2, 165 - auraSize / 2, auraSize, auraSize);
-    ctx.globalAlpha = 1;
-    if (batFlight) {
-      const raw = clampNumber((time - batFlight.started) / batFlight.duration, 0, 1);
-      for (let layer = 0; layer < 3; layer += 1) {
-        const local = clampNumber((raw - layer * 0.055) / 0.86, 0, 1);
-        if (local <= 0 || local >= 1) continue;
-        const envelope = Math.sin(local * Math.PI);
-        const radius = 28 + local * (150 + layer * 18);
-        for (let petal = 0; petal < 6; petal += 1) {
-          const angle = petal / 6 * Math.PI * 2 + layer * 0.31 + time * 0.00004 * (layer % 2 ? -1 : 1);
-          ctx.save();
-          ctx.translate(240, 165);
-          ctx.rotate(angle);
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.bezierCurveTo(radius * 0.16, -radius * 0.28, radius * 0.76, -radius * 0.24, radius, 0);
-          ctx.bezierCurveTo(radius * 0.76, radius * 0.24, radius * 0.16, radius * 0.28, 0, 0);
-          ctx.fillStyle = `rgba(184,203,224,${envelope * (0.08 + layer * 0.02)})`;
-          ctx.strokeStyle = `rgba(148,174,199,${envelope * (0.25 + layer * 0.035)})`;
-          ctx.lineWidth = 0.75;
-          ctx.fill();
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-      const dustEnvelope = Math.sin(raw * Math.PI);
+    if (!batFlight) return;
+    const raw = clampNumber((time - batFlight.started) / batFlight.duration, 0, 1);
+    const maxRadius = Math.min(86, (batAura.rect?.height || 180) * 0.42);
+    for (let ring = 0; ring < 3; ring += 1) {
+      const local = clampNumber((raw - ring * 0.09) / 0.78, 0, 1);
+      if (local <= 0 || local >= 1) continue;
+      const radius = 18 + local * (maxRadius - 18 - ring * 3);
+      const alpha = Math.pow(1 - local, 1.7) * 0.34;
       ctx.beginPath();
-      for (let index = 0; index < 22; index += 1) {
-        const angle = index * 2.399963 + time * 0.00008;
-        const distance = 24 + (18 + (index * 19) % 145) * raw;
-        const x = 240 + Math.cos(angle) * distance;
-        const y = 165 + Math.sin(angle) * distance * 0.66 - raw * 10;
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + Math.cos(angle) * (3 + index % 4), y + Math.sin(angle) * (3 + index % 4));
-      }
-      ctx.strokeStyle = `rgba(148,174,199,${dustEnvelope * 0.34})`;
-      ctx.lineWidth = 0.8;
+      ctx.arc(240, 165, radius, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(148,174,199,${alpha})`;
+      ctx.lineWidth = 0.85;
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
   }
 
   function prepareBat() {
@@ -279,10 +349,10 @@
       gradient.setAttribute("y2", "100%");
       const dark = document.createElementNS(SVG_NS, "stop");
       dark.setAttribute("offset", "0%");
-      dark.setAttribute("stop-color", "#93B4D8");
+      dark.setAttribute("stop-color", "#98B8DC");
       const blue = document.createElementNS(SVG_NS, "stop");
       blue.setAttribute("offset", "100%");
-      blue.setAttribute("stop-color", "#6E8FB2");
+      blue.setAttribute("stop-color", "#7395BC");
       gradient.append(dark, blue);
       defs.append(gradient);
     }
@@ -319,7 +389,9 @@
     bloomContext.setTransform(ratio, 0, 0, ratio, 0, 0);
     bat.style.stroke = "";
     bat.style.filter = "";
-    batElements = { visual, bat, flap: bat.querySelector(".wb-bat-flap"), effects, bloomContext, aura: makeBatAuraSprite() };
+    prepareAstrolabe(visual, svg, defs);
+    bindBatAura(visual);
+    batElements = { visual, bat, flap: bat.querySelector(".wb-bat-flap"), effects, bloomContext };
     return batElements;
   }
 
@@ -413,7 +485,12 @@
         const wingX = 1 + (1 - wingScale) * 0.12;
         flap.setAttribute("transform", `translate(33 20) scale(${wingX.toFixed(3)} ${wingScale.toFixed(3)}) translate(-33 -20)`);
       }
-      drawBatBloom(prepared, time);
+      batArcs.forEach((arc, index) => {
+        const angle = Math.sin(time * 0.00022 + index * 1.7) * (2.2 + index * 0.5);
+        arc.setAttribute("transform", `rotate(${angle.toFixed(3)} 120 82)`);
+      });
+      updateBatAura(prepared);
+      drawBatWaves(prepared, time);
     }
     if (batFlight || (!document.hidden && boardVisible())) batFrame = requestAnimationFrame(animateBat);
   }
@@ -472,6 +549,7 @@
   }
 
   function scheduleParallax() {
+    if (batAura.opacity || batAura.targetOpacity) batAura.rect = null;
     if (!parallaxFrame) parallaxFrame = requestAnimationFrame(updateParallax);
   }
 

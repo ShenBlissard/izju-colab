@@ -755,3 +755,48 @@ button,
     height: 247.5px;
   }
 }
+
+.login-panel,
+.role-slider {
+  backdrop-filter: blur(20px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(190%) !important;
+}
+
+.role-segmented {
+  backdrop-filter: blur(12px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(180%) !important;
+}
+
+.focus-visual,
+.focus-visual *,
+.focus-visual:hover,
+.focus-visual:active,
+.focus-visual:focus,
+.focus-visual:focus-visible {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+  overflow: visible !important;
+}
+
+.focus-visual .focus-flight-line {
+  display: none !important;
+}
+
+.focus-visual .wb-astrolabe-arc {
+  pointer-events: none !important;
+}
+
+.focus-visual .focus-halo {
+  left: 0;
+  top: 0;
+  width: 180px;
+  height: 180px;
+  opacity: 0;
+  background: radial-gradient(circle, rgba(135,172,212,.30) 0%, rgba(174,202,228,.12) 34%, rgba(203,221,240,0) 65%) !important;
+  animation: none !important;
+  transition: none !important;
+  will-change: transform, opacity;
+}
